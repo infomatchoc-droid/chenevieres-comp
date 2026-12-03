@@ -13,19 +13,28 @@ inline const juce::Colour label { 0xff968c80 };
 inline const juce::Colour boxFill { 0xff161412 };
 inline const juce::Colour boxLine { 0xff4e463c };
 
+// Polices et images partagées. Elles sont libérées à l'arrêt de JUCE (DeletedAtShutdown),
+// quand l'hôte détruit la dernière instance du plugin, et non au déchargement de la DLL :
+// sous Windows, libérer une police DirectWrite ou une image Direct2D à ce moment-là fait planter l'hôte.
+struct Resources : private juce::DeletedAtShutdown
+{
+    Resources();
+    ~Resources() override;
+    juce::Typeface::Ptr t500, t600, t700, interM, interSb;
+    std::map<juce::String, juce::Image> images;
+    JUCE_DECLARE_SINGLETON_SINGLETHREADED_MINIMAL_INLINE (Resources)
+};
+
 inline juce::Typeface::Ptr typeface (int weight)
 {
-    static juce::Typeface::Ptr t500 = juce::Typeface::createSystemTypefaceFor (BinaryData::RobotoCondensed500_ttf, BinaryData::RobotoCondensed500_ttfSize);
-    static juce::Typeface::Ptr t600 = juce::Typeface::createSystemTypefaceFor (BinaryData::RobotoCondensed600_ttf, BinaryData::RobotoCondensed600_ttfSize);
-    static juce::Typeface::Ptr t700 = juce::Typeface::createSystemTypefaceFor (BinaryData::RobotoCondensed700_ttf, BinaryData::RobotoCondensed700_ttfSize);
-    return weight >= 700 ? t700 : weight >= 600 ? t600 : t500;
+    auto* r = Resources::getInstance();
+    return weight >= 700 ? r->t700 : weight >= 600 ? r->t600 : r->t500;
 }
 
 inline juce::Font inter (float height, bool semibold = false)
 {
-    static juce::Typeface::Ptr m = juce::Typeface::createSystemTypefaceFor (BinaryData::InterMedium_otf, BinaryData::InterMedium_otfSize);
-    static juce::Typeface::Ptr sb = juce::Typeface::createSystemTypefaceFor (BinaryData::InterSemiBold_otf, BinaryData::InterSemiBold_otfSize);
-    return juce::Font (juce::FontOptions (semibold ? sb : m).withHeight (height));
+    auto* r = Resources::getInstance();
+    return juce::Font (juce::FontOptions (semibold ? r->interSb : r->interM).withHeight (height));
 }
 
 inline juce::Font font (float height, int weight = 700)
@@ -36,7 +45,7 @@ inline juce::Font font (float height, int weight = 700)
 // Image intégrée par son nom de fichier (ex. "a2500_panel.jpg"), gardée en cache
 inline juce::Image image (const juce::String& fileName)
 {
-    static std::map<juce::String, juce::Image> cache;
+    auto& cache = Resources::getInstance()->images;
     auto it = cache.find (fileName);
     if (it != cache.end()) return it->second;
     int size = 0;

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(ChenevieresComp VERSION 0.2.0)
+project(ChenevieresComp VERSION 0.2.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -82,6 +82,7 @@ target_sources(ChenevieresComp PRIVATE
     Source/PluginProcessor.cpp
     Source/PanelView.cpp
     Source/SimpleView.cpp
+    Source/Look.cpp
     Source/TopBar.cpp
     Source/PluginEditor.cpp)
 
@@ -120,4 +121,10 @@ if(CHNV_TESTS)
     target_link_libraries(CompSnapshot PRIVATE ChenevieresComp)
     target_include_directories(CompSnapshot PRIVATE $<TARGET_PROPERTY:ChenevieresComp,INCLUDE_DIRECTORIES>)
     target_compile_definitions(CompSnapshot PRIVATE $<TARGET_PROPERTY:ChenevieresComp,COMPILE_DEFINITIONS>)
+
+    # cycle de vie complet (ouverture, clics, audio, fermeture) : à lancer aussi sous AddressSanitizer
+    add_executable(CompLifeCycle tests/LifeCycle.cpp)
+    target_link_libraries(CompLifeCycle PRIVATE ChenevieresComp)
+    target_include_directories(CompLifeCycle PRIVATE $<TARGET_PROPERTY:ChenevieresComp,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(CompLifeCycle PRIVATE $<TARGET_PROPERTY:ChenevieresComp,COMPILE_DEFINITIONS>)
 endif()

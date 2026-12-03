@@ -40,6 +40,13 @@ Section de sortie commune (moteur, après le mix) : gain de sortie → distortio
 instantanée dans le domaine suréchantillonné, relâchement 60 ms). Auto Gain est désormais global (tous les modèles).
 Les nouveaux paramètres sont ajoutés en fin de liste : les sessions existantes se rouvrent sans changement.
 
+Polices et images partagées (`look::Resources`, Look.cpp) : libérées à l'arrêt de JUCE (DeletedAtShutdown),
+jamais en variables statiques. Sous Windows, une police DirectWrite ou une image Direct2D libérée au déchargement
+de la DLL fait planter l'hôte à la fermeture (corrigé en 0.2.1).
+
+Cycle de vie complet (ouverture, clics partout, audio, fermeture, destruction) : `CompLifeCycle`, à lancer aussi
+dans un build `-fsanitize=address` ; il ne doit afficher aucun « Leaked objects ».
+
 Capture : `CompSnapshot sortie.png model=a2500 [graph] [sidechain] [param=valeur…]`.
 
 ## Façades (`tools/facades/`) — mises de côté pour plus tard
