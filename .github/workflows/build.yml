@@ -22,8 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            name: macOS
+          # macOS désactivé pour l'instant (PC seulement) : décommenter pour le remettre
+          # - os: macos-15
+          #   name: macOS
           - os: windows-latest
             name: Windows
     runs-on: ${{ matrix.os }}

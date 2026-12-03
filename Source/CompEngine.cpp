@@ -53,8 +53,10 @@ void Engine::reset()
         gateEnv[c] = deEnv[c] = dcX[c] = dcY[c] = over[c] = 0;
         grPeak[c] = 0;
     }
-    for (auto* q : { &scHpf, &scTilt, &scTilt2, &outLpf, &deEssBp, &deEssHp, &airShelf }) q->reset();
+    for (auto* q : { &scHpf, &scTilt, &scTilt2, &outLpf, &deEssBp, &deEssHp, &airShelf, &scFilt }) q->reset();
     curInGain = inGain; curOutGain = outGain * makeup; curMix = eff.mix;
+    curTrimIn = trimIn; curTrimOut = trimOut;
+    limGain = 1.0f; limGrPeak = 0.0f;
 }
 
 float Engine::computer (float L, float T, float R, float W) const
@@ -121,6 +123,14 @@ void Engine::update()
     useAir = eff.airDb > 0.05f;
     if (useAir) airShelf.setHighShelf (fs, 10000.0, eff.airDb);
 
+    useScFilt = eff.scFilt > 0;
+    if (eff.scFilt == 1) scFilt.setHighPass (fs, eff.scFreqHz, 0.707);
+    else if (eff.scFilt == 2) scFilt.setLowPass (fs, eff.scFreqHz, 0.707);
+    else if (eff.scFilt == 3) scFilt.setBandPass (fs, eff.scFreqHz, 1.0);
+    aLimRel = coefMs (fs, 60.0f);
+    trimIn = dbToGain (eff.trimInDb);
+    trimOut = dbToGain (eff.trimOutDb);
+
     inGain = dbToGain (eff.inputDb);
     outGain = dbToGain (eff.outputDb);
     makeup = eff.autoGain ? dbToGain (-0.5f * staticGain (0.0f)) : 1.0f;
@@ -178,6 +188,9 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
     if (dirty) update();
     numCh = std::min (numCh, 2);
     grPeak[0] = grPeak[1] = 0.0f;
+    limGrPeak = 0.0f;
+    const float tTrimIn = trimIn, tTrimOut = trimOut;
+    const float ceil = dbToGain (eff.limCeilDb);
     const float sm = 1.0f - coefMs (fs, 15.0f);
     const float tIn = inGain, tOut = outGain * makeup, tMix = eff.mix;
     const bool ext = eff.scExternal && sc != nullptr && numScCh > 0;
@@ -188,13 +201,18 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
         curInGain += sm * (tIn - curInGain);
         curOutGain += sm * (tOut - curOutGain);
         curMix += sm * (tMix - curMix);
+        curTrimIn += sm * (tTrimIn - curTrimIn);
+        curTrimOut += sm * (tTrimOut - curTrimOut);
 
-        float xi[2], lv[2];
+        float xi[2], lv[2], dryIn[2], listen[2];
         for (int c = 0; c < numCh; ++c)
         {
-            xi[c] = ch[c][i] * curInGain;
+            dryIn[c] = ch[c][i] * curTrimIn;
+            xi[c] = dryIn[c] * curInGain;
             float s = ext ? sc[std::min (c, numScCh - 1)][i] : (eff.feedback ? yPrev[c] : xi[c]);
             if (useScHpf) s = scHpf.process (s, c);
+            if (useScFilt) s = scFilt.process (s, c);
+            listen[c] = s;
             if (useTilt) s = scTilt2.process (scTilt.process (s, c), c);
             if (aRms > 0)
             {
@@ -274,9 +292,34 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                 gateEnv[c] = gl < gateEnv[c] ? gl + aGateA * (gateEnv[c] - gl) : gl + aGateR * (gateEnv[c] - gl);
                 y *= dbToGain (gateEnv[c]);
             }
-            const float dry = ch[c][i];
+            const float dry = dryIn[c];
             ch[c][i] = (dry * (1.0f - curMix) + y * curMix) * curOutGain;
         }
+
+        // section de sortie commune : écoute du sidechain, gain de sortie, distortion, limiteur
+        float peak = 0.0f;
+        for (int c = 0; c < numCh; ++c)
+        {
+            float o = eff.scListen ? listen[c] : ch[c][i] * curTrimOut;
+            switch (eff.dist)
+            {
+                case 1: o = std::tanh (o); break;                                            // soft
+                case 2: o = o / std::pow (1.0f + std::pow (std::abs (o) * 1.2f, 8.0f), 0.125f) * 1.0f; break; // hard
+                case 3: o = std::clamp (o, -1.0f, 1.0f); break;                              // clip
+                default: break;
+            }
+            ch[c][i] = o;
+            peak = std::max (peak, std::abs (o));
+        }
+        if (eff.limiter && ! eff.scListen)
+        {
+            // limiteur crête couplé : attaque instantanée (suréchantillonné), relâchement 60 ms
+            const float target = peak > ceil ? ceil / peak : 1.0f;
+            limGain = target < limGain ? target : target + aLimRel * (limGain - target);
+            for (int c = 0; c < numCh; ++c) ch[c][i] = std::clamp (ch[c][i] * limGain, -ceil, ceil);
+            limGrPeak = std::min (limGrPeak, gainToDb (limGain));
+        }
+        else limGain = 1.0f;
     }
     if (numCh == 1) grPeak[1] = grPeak[0];
 }

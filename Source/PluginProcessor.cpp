@@ -178,6 +178,7 @@ void CompProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     if (v.on (pBypass))
     {
         e.mix = 0.0f; e.outputDb = 0.0f; e.inputDb = 0.0f; e.autoGain = false;
+        e.trimInDb = e.trimOutDb = 0.0f; e.dist = 0; e.limiter = false; e.scListen = false;
     }
     engine.setParams (e);
 
@@ -211,6 +212,7 @@ void CompProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
         grDb[c].store (engine.lastGr (c));
         outDb[c].store (blockLevelDb (main.getReadPointer (c), n));
     }
+    limGrDb.store (engine.lastLimGr());
     if (numCh == 1) { grDb[1].store (grDb[0].load()); inDb[1].store (inDb[0].load()); outDb[1].store (outDb[0].load()); }
 }
 
@@ -220,6 +222,8 @@ void CompProcessor::getStateInformation (juce::MemoryBlock& dest)
     state.setProperty ("uiScale", uiScale, nullptr);
     state.setProperty ("abSlot", abSlot, nullptr);
     state.setProperty ("preset", presetIndex, nullptr);
+    state.setProperty ("scview", scView, nullptr);
+    state.setProperty ("graph", graphView, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
 }
 
@@ -233,6 +237,8 @@ void CompProcessor::setStateInformation (const void* data, int size)
             uiScale = (float) state.getProperty ("uiScale", 1.0f);
             abSlot = (int) state.getProperty ("abSlot", 0);
             presetIndex = (int) state.getProperty ("preset", 0);
+            scView = (bool) state.getProperty ("scview", false);
+            graphView = (bool) state.getProperty ("graph", false);
             apvts.replaceState (state);
             lastModel = (int) model();
         }

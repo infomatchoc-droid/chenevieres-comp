@@ -1,9 +1,9 @@
 #pragma once
 #include "PluginProcessor.h"
-#include "PanelView.h"
+#include "SimpleView.h"
 #include "TopBar.h"
 
-// Contenu à taille fixe (1086 x 428), agrandi par une transformation
+// Contenu à taille fixe (1086 de large), agrandi par une transformation
 class EditorContent : public juce::Component
 {
 public:
@@ -11,16 +11,16 @@ public:
     void resized() override;
     void openBrowser();
     void refreshModel();
-    PanelView& getPanel() { return panel; }
+    SimpleView& getPanel() { return panel; }
 
-    static constexpr int W = PanelView::logicalWidth;
+    static constexpr int W = SimpleView::logicalWidth;
     int heightNow() const { return TopBar::logicalHeight + panel.preferredHeight(); }
     std::function<void()> onSizeChange;
 
 private:
     CompProcessor& proc;
     TopBar bar;
-    PanelView panel;
+    SimpleView panel;   // interface unique façon Logic (les façades PanelView sont gardées pour plus tard)
     std::unique_ptr<ModelBrowser> browser;
 };
 

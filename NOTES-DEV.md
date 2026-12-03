@@ -24,7 +24,25 @@ mix parallèle, gain de sortie. Bypass = mix 0 avec les mêmes lissages (pas de 
 Tests : `ctest` (EngineTest) — pas de NaN, compression présente sur les 16 modèles, courbe statique du A-2500,
 passage des réglages entre modèles, mix 0 %.
 
-## Façades (`tools/facades/`)
+## Interface (v0.2) : `Source/SimpleView.cpp`
+
+Interface unique et sobre, sur le modèle du Compressor de Logic (les façades sont mises de côté, voir plus bas) :
+- onglets des 16 modèles en haut ;
+- Input Gain (gauche) et Output Gain (droite) avec leurs vumètres : réglages communs `trimin` / `trimout` ;
+- au centre : vue METER (vu-mètre de réduction de gain) ou GRAPH (courbe de transfert du modèle, point du signal en direct),
+  puis Threshold, Ratio, Make Up, Auto Gain, Knee, Attack, Release, Auto release. Les valeurs affichées sont celles que
+  le modèle utilise vraiment (crans, bornes, temps fixes) ;
+- à droite, bascule OUTPUT (Limiter + seuil, Distortion Off/Soft/Hard/Clip, Mix) / SIDE CHAIN (source interne/externe,
+  filtre Off/HP/LP/BP + fréquence, HPF du modèle, Listen, Link pour les modèles qui l'ont) ;
+- en bas, les réglages propres au modèle choisi (Punch, Time constant, modes du Pressor-X, de-esser du RC-Vox…).
+
+Section de sortie commune (moteur, après le mix) : gain de sortie → distortion → limiteur crête couplé (attaque
+instantanée dans le domaine suréchantillonné, relâchement 60 ms). Auto Gain est désormais global (tous les modèles).
+Les nouveaux paramètres sont ajoutés en fin de liste : les sessions existantes se rouvrent sans changement.
+
+Capture : `CompSnapshot sortie.png model=a2500 [graph] [sidechain] [param=valeur…]`.
+
+## Façades (`tools/facades/`) — mises de côté pour plus tard
 
 1. `design/facades-originales/<modèle>.png` : visuel d'origine (2172 × 724).
 2. `tools/facades/layouts/<modèle>.json` : position des boutons rotatifs (centre, rayon, calibration valeur → angle),

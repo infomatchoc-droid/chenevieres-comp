@@ -38,6 +38,8 @@ public:
 
     // Réduction de gain maximale du dernier bloc (dB, négative), par canal
     float lastGr (int c) const { return grPeak[c < 2 ? c : 1]; }
+    // Réduction de gain du limiteur de sortie sur le dernier bloc (dB, négative)
+    float lastLimGr() const { return limGrPeak; }
 
     // Courbe statique (sans temps) : utile pour l'affichage et les tests
     float staticGain (float levelDb) const;
@@ -52,18 +54,21 @@ private:
     double fs = 48000.0;
     int maxCh = 2;
 
-    Biquad scHpf, scTilt, scTilt2, outLpf, deEssBp, deEssHp, airShelf;
+    Biquad scHpf, scTilt, scTilt2, outLpf, deEssBp, deEssHp, airShelf, scFilt;
+    bool useScFilt = false;
     bool useScHpf = false, useTilt = false, useLpf = false, useAir = false;
 
     // états par canal
     float rms[2] {}, env[2] {}, env2[2] {}, slow[2] {}, memory[2] {}, yPrev[2] {};
     float gateEnv[2] {}, deEnv[2] {}, dcX[2] {}, dcY[2] {}, over[2] {};
     float grPeak[2] {};
+    float limGain = 1.0f, limGrPeak = 0.0f, aLimRel = 0.0f;
 
     // coefficients
     float aAtt = 0, aRel = 0, aRelSlow = 0, aRms = 0, aSlowAvg = 0, aMem = 0;
     float a2Att = 0, a2Rel = 0, aGateA = 0, aGateR = 0, aDeA = 0, aDeR = 0, aDc = 0;
     float inGain = 1, outGain = 1, makeup = 1;
     float curInGain = 1, curOutGain = 1, curMix = 1;
+    float trimIn = 1, trimOut = 1, curTrimIn = 1, curTrimOut = 1;
 };
 } // namespace comp

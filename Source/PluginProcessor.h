@@ -53,9 +53,11 @@ public:
     void loadPreset (int index);
 
     float uiScale = 1.0f;
+    bool scView = false, graphView = false;       // vue Side Chain (sinon Output), vue Graph (sinon Meter)
 
     // mesures (dB) lues par l'interface
     std::atomic<float> grDb[2] { 0.0f, 0.0f }, inDb[2] { -100.0f, -100.0f }, outDb[2] { -100.0f, -100.0f };
+    std::atomic<float> limGrDb { 0.0f };
 
 private:
     void parameterChanged (const juce::String& id, float v) override;

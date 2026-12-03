@@ -323,6 +323,17 @@ Eff interpret (Model m, const Values& v)
         default: e.inputDb = 0.0f; break;
     }
     // LINK réglable seulement sur A-2500, Bus-Comp G, DB-160X, Pressor-X, Vari-Mu V
+
+    // Réglages communs du tiroir : jamais modifiés par le modèle
+    e.autoGain = v.on (pAutoGain);   // Auto Gain : global, comme dans Logic
+    e.trimInDb = v[pTrimIn];
+    e.trimOutDb = v[pTrimOut];
+    e.dist = v.choice (pDist);
+    e.limiter = v.on (pLimOn);
+    e.limCeilDb = v[pLimCeil];
+    e.scFilt = v.choice (pScFilt);
+    e.scFreqHz = v[pScFreq];
+    e.scListen = v.on (pScListen);
     return e;
 }
 } // namespace comp

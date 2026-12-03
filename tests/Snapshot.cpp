@@ -1,4 +1,4 @@
-// Capture de l'interface : CompSnapshot sortie.png [model=a2500] [browser] [scale=2] [param=valeur ...]
+// Capture de l'interface : CompSnapshot sortie.png [model=a2500] [browser] [graph] [sidechain] [scale=2] [param=valeur ...]
 #include "../Source/PluginProcessor.h"
 #include "../Source/PluginEditor.h"
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -33,6 +33,8 @@ int main (int argc, char** argv)
     {
         const juce::String o (argv[i]);
         if (o == "browser") { browser = true; continue; }
+        if (o == "graph") { p->graphView = true; continue; }
+        if (o == "sidechain") { p->scView = true; continue; }
         const auto key = o.upToFirstOccurrenceOf ("=", false, false), val = o.fromFirstOccurrenceOf ("=", false, false);
         if (key == "scale") { scale = val.getFloatValue(); continue; }
         if (key == "model")

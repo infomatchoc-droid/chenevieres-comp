@@ -53,6 +53,14 @@ struct Eff
     bool deEss = false;
     float deEssHz = 6000.0f;
     float airDb = 0.0f;
+    // réglages communs (tiroir) : identiques sur tous les modèles
+    float trimInDb = 0.0f, trimOutDb = 0.0f;
+    int dist = 0;                 // 0 off, 1 soft, 2 hard, 3 clip
+    bool limiter = false;
+    float limCeilDb = -0.3f;
+    int scFilt = 0;               // 0 off, 1 HP, 2 LP, 3 BP
+    float scFreqHz = 1000.0f;
+    bool scListen = false;
 };
 
 // Temps des positions TIME CONSTANT (Fair-670, Vari-Mu V) : attaque, relâchement, lent (programme)

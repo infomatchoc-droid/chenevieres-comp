@@ -9,7 +9,7 @@ using namespace comp;
 static int failures = 0;
 #define CHECK(cond, ...) do { if (! (cond)) { ++failures; std::printf ("ÉCHEC : " __VA_ARGS__); std::printf ("\n"); } } while (0)
 
-struct Result { float grDb, outDb, thdPct; bool finite; };
+struct Result { float grDb, outDb, thdPct; bool finite; float peak; };
 
 static Result run (Model m, Values v, float levelDb, double fs = 96000.0, float seconds = 1.5f)
 {
@@ -30,8 +30,10 @@ static Result run (Model m, Values v, float levelDb, double fs = 96000.0, float 
     // mesure sur les 0,5 dernières secondes
     const int s0 = n - (int) (fs * 0.5);
     double sum = 0, fund = 0, fq = 0; bool fin = true;
+    float peak = 0;
     for (int i = s0; i < n; ++i)
     {
+        peak = std::max (peak, std::abs (L[i]));
         if (! std::isfinite (L[i])) fin = false;
         sum += (double) L[i] * L[i];
         const double ph = 2 * 3.14159265358979 * 1000.0 * i / fs;
@@ -41,7 +43,7 @@ static Result run (Model m, Values v, float levelDb, double fs = 96000.0, float 
     const double rms = std::sqrt (sum / N);
     const double fundRms = std::sqrt ((fund * fund + fq * fq) * 2.0) / N;
     const double thd = std::sqrt (std::max (0.0, rms * rms - fundRms * fundRms)) / std::max (1e-12, fundRms) * 100.0;
-    return { gr, (float) (20 * std::log10 (std::max (rms, 1e-12))), (float) thd, fin };
+    return { gr, (float) (20 * std::log10 (std::max (rms, 1e-12))), (float) thd, fin, peak };
 }
 
 int main()
@@ -87,6 +89,42 @@ int main()
         Values v; v[pMix] = 0; v[pOutput] = 0;
         const auto r = run (Model::N3309, v, -6.0f);
         CHECK (std::abs (r.outDb + 6.0f) < 0.1f, "Mix 0 %% : sortie %.2f dB au lieu de -6", r.outDb);
+    }
+
+    // 5) Limiteur de sortie : +12 dB de gain de sortie, seuil -1 dB -> aucune crête au-dessus
+    {
+        Values v; v[pTrimOut] = 12; v[pLimOn] = 1; v[pLimCeil] = -1;
+        const auto r = run (Model::A2500, v, -6.0f);
+        const float pk = 20 * std::log10 (r.peak);
+        CHECK (r.finite && pk <= -0.99f && pk > -2.0f, "Limiteur : crête %.2f dB au lieu de -1", pk);
+    }
+
+    // 6) Distortion Clip : jamais au-dessus de 0 dBFS ; Soft : ajoute des harmoniques
+    {
+        Values v; v[pTrimOut] = 12; v[pDist] = 3;
+        const auto r = run (Model::RCRen, v, -6.0f);
+        CHECK (r.peak <= 1.0001f, "Clip : crête %.3f", r.peak);
+        Values s; s[pTrimOut] = 12; s[pDist] = 1;
+        const auto rs = run (Model::RCRen, s, -6.0f);
+        const auto r0 = run (Model::RCRen, Values(), -6.0f);
+        CHECK (rs.thdPct > r0.thdPct + 1.0f, "Soft : THD %.2f %% (sans : %.2f %%)", rs.thdPct, r0.thdPct);
+    }
+
+    // 7) Écoute du sidechain filtré : un passe-haut à 5 kHz coupe le 1 kHz
+    {
+        Values v; v[pScListen] = 1; v[pScFilt] = 1; v[pScFreq] = 5000;
+        const auto r = run (Model::A2500, v, -6.0f);
+        CHECK (r.outDb < -25.0f, "Listen HP 5 kHz : %.2f dB", r.outDb);
+        v[pScFilt] = 2;   // passe-bas : le 1 kHz passe
+        const auto r2 = run (Model::A2500, v, -6.0f);
+        CHECK (std::abs (r2.outDb + 6.0f) < 1.0f, "Listen LP 5 kHz : %.2f dB", r2.outDb);
+    }
+
+    // 8) Auto Gain global : remonte le niveau sur un modèle qui ne l'avait pas
+    {
+        Values v; const auto off = run (Model::A2500, v, -6.0f);
+        v[pAutoGain] = 1; const auto on = run (Model::A2500, v, -6.0f);
+        CHECK (on.outDb > off.outDb + 2.0f, "Auto Gain : %.2f -> %.2f dB", off.outDb, on.outDb);
     }
 
     if (failures == 0) std::printf ("Tous les tests passent.\n");

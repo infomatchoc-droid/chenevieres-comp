@@ -35,6 +35,15 @@ enum P : int
     pAir,         // RC-Vox : 0..100
     pDeEss,       // RC-Vox
     pDeEssFreq,   // RC-Vox : 2..10 kHz
+    // réglages communs du tiroir (tous les modèles, comme la section de sortie du Compressor de Logic)
+    pTrimIn,      // gain d'entrée global
+    pTrimOut,     // gain de sortie global (avant le limiteur)
+    pDist,        // distortion de sortie : off, soft, hard, clip
+    pLimOn,       // limiteur de sortie
+    pLimCeil,     // seuil du limiteur
+    pScFilt,      // filtre du sidechain : off, HP, LP, BP
+    pScFreq,      // fréquence du filtre du sidechain
+    pScListen,    // écoute du sidechain
     numParams
 };
 
@@ -90,6 +99,14 @@ inline const ParamSpec& spec (int p)
         { "air",        "Air",          Kind::Float,  0.0f, 100.0f, 0.0f, 0, nullptr, "%" },
         { "deess",      "De-esser",     Kind::Bool,   0, 1, 0, 0, nullptr, "" },
         { "deessfreq",  "De-esser freq",Kind::Float,  2000.0f, 10000.0f, 6000.0f, 5000.0f, nullptr, "Hz" },
+        { "trimin",     "Input gain",   Kind::Float, -24.0f, 24.0f, 0.0f, 0, nullptr, "dB" },
+        { "trimout",    "Output gain",  Kind::Float, -24.0f, 24.0f, 0.0f, 0, nullptr, "dB" },
+        { "dist",       "Distortion",   Kind::Choice, 0, 3, 0, 0, "Off|Soft|Hard|Clip", "" },
+        { "limon",      "Limiter",      Kind::Bool,   0, 1, 0, 0, nullptr, "" },
+        { "limceil",    "Limiter threshold", Kind::Float, -20.0f, 0.0f, -0.3f, 0, nullptr, "dB" },
+        { "scfilt",     "Sidechain filter", Kind::Choice, 0, 3, 0, 0, "Off|HP|LP|BP", "" },
+        { "scfreq",     "Sidechain freq", Kind::Float, 20.0f, 20000.0f, 1000.0f, 1000.0f, nullptr, "Hz" },
+        { "sclisten",   "Sidechain listen", Kind::Bool, 0, 1, 0, 0, nullptr, "" },
     }};
     return t[(std::size_t) p];
 }

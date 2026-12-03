@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(ChenevieresComp VERSION 0.1.1)
+project(ChenevieresComp VERSION 0.2.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -81,6 +81,7 @@ target_sources(ChenevieresComp PRIVATE
     Source/Presets.cpp
     Source/PluginProcessor.cpp
     Source/PanelView.cpp
+    Source/SimpleView.cpp
     Source/TopBar.cpp
     Source/PluginEditor.cpp)
 

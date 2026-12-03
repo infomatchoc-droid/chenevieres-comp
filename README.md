@@ -16,7 +16,12 @@ Compresseur multi-modèles du Studio des Chènevières : 16 modèles dans un seu
 | Pro-CX, RC-Ren | Numérique |
 | RC-Vox | Voix |
 
-## Façades
+## Interface
+
+Interface unique façon Logic : onglets des modèles, Meter / Graph, Input / Output Gain, Limiter, Distortion,
+Mix, Side Chain (filtre + écoute) et réglages propres au modèle. Aperçu : `docs/apercu.png`, `docs/apercu-graph.png`.
+
+## Façades (mises de côté pour plus tard)
 
 `design/facades-originales/` : visuels d'origine. `tools/facades/` : nettoyage (pointeurs, aiguilles,
 graduations fausses) et aperçus. Les boutons, aiguilles et graduations sont redessinés par le plugin.
