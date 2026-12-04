@@ -51,6 +51,8 @@ enum P : int
     pLimLevel,    // N-3309 : seuil du limiteur, +4 à +15 dBu
     pSlowAttack,  // N-3309 : attaque lente + sidechain moins sensible au grave
     pZenerMode,   // Zener-X : Comp 1, Comp 2, Limit
+    pBehavior,    // RC-Ren : Electro, Opto
+    pCharacter,   // RC-Ren : Warm, Smooth
     numParams
 };
 
@@ -121,6 +123,8 @@ inline const ParamSpec& spec (int p)
         { "limlevel",   "Limit level",  Kind::Float,  4.0f, 15.0f, 15.0f, 0, nullptr, "dBu" },
         { "slowatt",    "Slow attack",  Kind::Bool,   0, 1, 0, 0, nullptr, "" },
         { "zenermode",  "Zener mode",   Kind::Choice, 0, 2, 2, 0, "Comp 1|Comp 2|Limit", "" },
+        { "behavior",   "Behavior",     Kind::Choice, 0, 1, 0, 0, "Electro|Opto", "" },
+        { "character",  "Character",    Kind::Choice, 0, 1, 0, 0, "Warm|Smooth", "" },
     }};
     return t[(std::size_t) p];
 }

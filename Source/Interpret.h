@@ -38,7 +38,8 @@ struct Eff
     float attackSmallMs = 0.0f;
     float slope = 0.0f;           // pente imposée au-dessus du seuil (dB/dB) ; < -1 : « Infinity+ » (dbx 160X)
     bool attackProgram = false;   // dbx : attaque selon le dépassement (15 ms à 10 dB, 5 ms à 20 dB, 3 ms à 30 dB)
-    float releaseRateDbS = 0.0f;  // dbx : release à vitesse constante (dB/s)   // optique : attaque plus lente pour les petits dépassements (< 3 dB), LA-3A     // attaque retardée sur un transitoire qui arrive au repos (1176 all buttons)
+    float releaseRateDbS = 0.0f;
+    int releaseShape = 0;         // RComp : 1 Electro (retour plus rapide sous 3 dB), 2 Opto (plus lent sous 3 dB)  // dbx : release à vitesse constante (dB/s)   // optique : attaque plus lente pour les petits dépassements (< 3 dB), LA-3A     // attaque retardée sur un transitoire qui arrive au repos (1176 all buttons)
     // gains
     float inputDb = 0.0f;
     float outputDb = 0.0f;

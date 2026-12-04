@@ -462,14 +462,18 @@ Eff interpret (Model m, const Values& v)
         }
 
         case Model::RCRen:
+            // Waves Renaissance Compressor (manuel) : ratio jusqu'à 50:1 ; seuil -60 à 0 dB ; release ARC
+            // (automatique, programme) ou manuel ; Behavior Electro (le retour accélère sous 3 dB de réduction) ou
+            // Opto (il ralentit) ; Character Warm (harmoniques graves qui montent avec la réduction) ou Smooth.
             e.detector = Detector::Rms; e.rmsMs = 5.0f;
-            e.ratio = limit ? 20.0f : clampf (e.ratio, 1.5f, 10.0f);
-            e.kneeDb = limit ? 3.0f : 10.0f;
-            e.attackMs = clampf (e.attackMs, 0.3f, 30.0f);
-            e.releaseMs = clampf (e.releaseMs, 100.0f, 2500.0f);
-            e.autoRelease = true; e.releaseSlowMs = e.releaseMs * 2.5f; // ARC
-            e.thresholdDb = clampf (e.thresholdDb, -30.0f, 0.0f);
-            e.outputDb = clampf (e.outputDb, -12.0f, 12.0f);
+            e.ratio = clampf (e.ratio, 1.0f, 40.0f);
+            e.kneeDb = std::min (e.kneeDb, 10.0f);
+            e.attackMs = clampf (e.attackMs, 0.5f, 500.0f);
+            e.releaseMs = clampf (e.releaseMs, 5.0f, 5000.0f);
+            e.releaseShape = v.choice (pBehavior) == 1 ? 2 : 1;
+            if (e.autoRelease) { e.releaseSlowMs = e.releaseMs * 2.5f; e.releaseGeometric = true; }   // ARC
+            e.thresholdDb = clampf (e.thresholdDb, -60.0f, 0.0f);
+            if (v.choice (pCharacter) == 0) { e.sat = Sat::Tube; e.satDrive = 0.03f; e.satGrMod = 3.0f; }   // Warm
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 220.0f);
             break;
 

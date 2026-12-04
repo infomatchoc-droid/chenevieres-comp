@@ -171,3 +171,9 @@ respire), Punch (analogique), Opto (lent, genou très doux), Vocal (ratio et gen
 1 Classic = ancien Vintage, 2 Bus, 3 Punch) : les sessions existantes ne bougent pas. Lookahead et Hold non modélisés.
 Mesuré (4:1, release 200 ms) : retour 50 % bref / long : Clean 176/296, Classic 154/560, Bus 221/454, Opto 165/232,
 Mastering 148/148, Pumping 99/99 ms.
+
+### RC-Ren ← Waves Renaissance Compressor (manuel)
+Ratio jusqu'à 50:1 ; seuil -60 à 0 dB ; ARC (bouton Auto release) ou manuel ; Behavior Electro (retour plus rapide sous
+3 dB de réduction) / Opto (plus lent) ; Character Warm (harmoniques qui montent avec la réduction) / Smooth.
+COMPRESS/LIMIT (inexistant sur l'original) remplacé par BEHAVIOR (`behavior`) et CHARACTER (`character`).
+Mesuré : retour 90 % Electro 0,6 s / Opto 0,9 s (release 300 ms) ; Warm THD 0,02-0,2 %, Smooth 0.

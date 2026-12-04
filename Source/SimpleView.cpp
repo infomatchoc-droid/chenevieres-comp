@@ -292,7 +292,10 @@ void SimpleView::rebuild()
                 knob (pLimLevel, "LIMIT LEVEL");
                 toggle (pSlowAttack, "ATTACK", "SLOW");
                 break;
-            case Model::RCRen: limit(); break;
+            case Model::RCRen:
+                buttons (pBehavior, "BEHAVIOR", { "ELECTRO", "OPTO" }, { 0, 1 }, 66);
+                buttons (pCharacter, "CHARACTER", { "WARM", "SMOOTH" }, { 0, 1 }, 66);
+                break;
             case Model::ZenerX:
                 buttons (pZenerMode, "MODE", { "COMP 1", "COMP 2", "LIMIT" }, { 0, 1, 2 }, 62);
                 knob (pThd, "THD");

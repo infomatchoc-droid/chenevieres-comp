@@ -336,6 +336,13 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                         }
                         else a = aRel * (1 - w) + aRelSlow * w;
                     }
+                    if (eff.releaseShape > 0 && e > -3.0f)
+                    {
+                        // RComp : sous 3 dB de réduction, Electro accélère vers zéro, Opto ralentit
+                        const float x = std::clamp (-e / 3.0f, 0.05f, 1.0f);              // 1 à -3 dB, -> 0 à 0 dB
+                        const float k = eff.releaseShape == 1 ? x : 1.0f + 2.0f * (1.0f - x);
+                        a = std::pow (a, 1.0f / k);
+                    }
                     e = target + a * (e - target);
                 }
             }
