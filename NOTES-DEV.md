@@ -140,3 +140,10 @@ géométrique. Mesuré : ratio 1,6 -> 20:1 ; TC5 1,8 s (transitoire) / > 7 s (so
 Fiche : attaque 25-70 ms ; recovery 0,2/0,4/0,6/4/8 s ; Compress 1,5:1 genou doux ; Limit de 4:1 à 20:1 au-delà de
 12 dB ; passe-haut du sidechain 100 Hz ; entrée ±8 dB. Ce modèle n'a plus de time constants (c'était faux) : ATTACK et
 RELEASE (5 crans) directs ; HP SC 100 Hz (param `hfroll`). Mesuré : 1,5:1 ; Limit 4 -> ~20:1 ; recovery conforme.
+
+### Shadow Master ← Shadow Hills Mastering Compressor
+Fiche : étage optique (2:1 fixe, attaque lente, release en deux temps façon LA-2A) puis étage discret VCA (ratios
+1,2/2/3/4/6/10, attaques 0,1/0,3/1/3/10/30 ms, releases + Auto) ; transformateurs Nickel (doux), Iron (H2 classe A, bosse
+~110 Hz), Steel (le plus de distorsion, renfort ~40 Hz). Les anciens TUBE et ZENER DRIVE (inventés) sont remplacés par
+OPTICAL (param `optthr`, 0 = coupé) et TRANSFORMER (param `xfmr`). Threshold / Ratio / Attack / Release = étage discret.
+Mesuré : optique coupé 4:1 ; optique à 5 ~8:1 ; THD Nickel 0,02-0,04 %, Iron 0,16-0,24 %, Steel 0,3-0,7 %.

@@ -317,23 +317,38 @@ Eff interpret (Model m, const Values& v)
             break;
         }
         case Model::ShadowMaster:
-            // étage optique doux, puis VCA plus rapide
+        {
+            // Shadow Hills Mastering Compressor (fiche) : étage optique (2:1 fixe, attaque lente, release en deux temps
+            // façon LA-2A ; seuil et gain seulement) puis étage discret VCA (ratios 1,2/2/3/4/6/10, attaques
+            // 0,1/0,3/1/3/10/30 ms, releases 0,1 à 1,2 s ou Auto) ; transformateurs de sortie : Nickel (le plus doux),
+            // Iron (harmoniques paires classe A, bosse vers 110 Hz), Steel (le plus de distorsion, renfort vers 40 Hz).
+            static const float r[] = { 1.2f, 2.0f, 3.0f, 4.0f, 6.0f, 10.0f };
+            static const float a[] = { 0.1f, 0.3f, 1.0f, 3.0f, 10.0f, 30.0f };
+            static const float rel[] = { 100.0f, 250.0f, 500.0f, 800.0f, 1200.0f };
+            const float userThr = clampf (e.thresholdDb, -40.0f, 0.0f);
+            // étage optique : seuil propre (OPTICAL 0 = coupé, 1..10 = de +4 à -14 dB autour du seuil discret)
+            const float ot = v[pOptThr];
+            const float optThr = ot < 0.5f ? 100.0f : userThr + 6.0f - 2.0f * ot;
             e.detector = Detector::Opto;
-            e.ratio = clampf (e.ratio, 1.5f, 6.0f);
-            e.kneeDb = 10.0f;
-            e.attackMs = 20.0f; e.releaseMs = 150.0f; e.releaseSlowMs = 1500.0f; e.autoRelease = true;
+            e.thresholdDb = optThr;
+            e.ratio = 2.0f; e.kneeDb = 10.0f;
+            e.attackMs = 20.0f; e.releaseMs = 40.0f; e.releaseSlowMs = 1500.0f; e.autoRelease = true;
+            // étage discret VCA
             e.secondStage = true;
-            e.stage2Ratio = e.ratio;
-            e.stage2Offset = 4.0f;
-            e.stage2AttackMs = clampf (v[pAttack], 0.1f, 30.0f);
-            e.stage2ReleaseMs = clampf (v[pRelease], 50.0f, 1200.0f);
-            e.ratio = 2.0f;
+            e.stage2Ratio = snap (clampf (v[pRatio], 1.2f, 10.0f), r, 6, true);
+            e.stage2Offset = userThr - optThr;
+            e.stage2AttackMs = snap (clampf (v[pAttack], 0.1f, 30.0f), a, 6, true);
+            e.stage2ReleaseMs = v.on (pAutoRelease) ? 400.0f : snap (clampf (v[pRelease], 100.0f, 1200.0f), rel, 5, true);
             e.inputDb = clampf (v[pInput], -20.0f, 20.0f);
-            e.sat = v.on (pShadowTube) ? Sat::Tube : Sat::None;
-            e.satDrive = v.on (pShadowTube) ? 0.3f : 0.0f;
-            e.dist3 = v[pZenerDrive] / 10.0f * 0.5f;      // ZENER DRIVE
+            switch (v.choice (pXfmr))
+            {
+                case 1:  e.sat = Sat::Transformer; e.satDrive = 0.15f; e.dist2 = 0.07f; e.lfBumpHz = 110.0f; e.lfBumpDb = 1.0f; break; // Iron
+                case 2:  e.sat = Sat::Transformer; e.satDrive = 0.5f; e.lfBumpHz = 40.0f; e.lfBumpDb = 1.5f; break;                 // Steel
+                default: e.sat = Sat::Transformer; e.satDrive = 0.08f; break;                                                         // Nickel
+            }
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 400.0f);
             break;
+        }
 
         case Model::N3309:
             e.detector = Detector::Rms; e.rmsMs = 2.0f;

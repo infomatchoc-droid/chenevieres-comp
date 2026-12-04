@@ -23,6 +23,7 @@ struct Biquad
     void setLowPass (double fs, double f, double q);
     void setBandPass (double fs, double f, double q);
     void setHighShelf (double fs, double f, double gainDb);
+    void setPeak (double fs, double f, double Q, double gainDb);
     void setIdentity() { b0 = 1; b1 = b2 = a1 = a2 = 0; }
 };
 
@@ -55,7 +56,8 @@ private:
     double fs = 48000.0;
     int maxCh = 2;
 
-    Biquad scHpf, scTilt, scTilt2, outLpf, deEssBp, deEssHp, airShelf, scFilt, scEmph;
+    Biquad scHpf, scTilt, scTilt2, outLpf, deEssBp, deEssHp, airShelf, scFilt, scEmph, lfBump;
+    bool useBump = false;
     bool useEmph = false;
     float optTau0 = 0.3f, optTau1 = 3.0f, aMemDown = 0;   // secondes
     float optF[2] {}, optS[2] {};   // cellule optique : composantes rapide et lente

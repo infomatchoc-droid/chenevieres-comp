@@ -34,6 +34,13 @@ void Biquad::setHighShelf (double fs, double f, double g)
             (A + 1) - (A - 1) * c + sq, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - sq);
 }
 
+void Biquad::setPeak (double fs, double f, double Q, double g)
+{
+    const double A = std::pow (10.0, g / 40.0), w = 2 * pi * std::min (f, fs * 0.45) / fs;
+    const double c = std::cos (w), al = std::sin (w) / (2 * Q);
+    setRbj (*this, 1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A);
+}
+
 static inline float dbToGain (float db) { return std::exp (db * 0.11512925464970229f); }
 static inline float gainToDb (float g) { return 8.685889638065035f * std::log (std::max (g, 1e-9f)); }
 
@@ -53,7 +60,7 @@ void Engine::reset()
         gateEnv[c] = deEnv[c] = dcX[c] = dcY[c] = over[c] = 0;
         grPeak[c] = 0;
     }
-    for (auto* q : { &scHpf, &scTilt, &scTilt2, &outLpf, &deEssBp, &deEssHp, &airShelf, &scFilt, &scEmph }) q->reset();
+    for (auto* q : { &scHpf, &scTilt, &scTilt2, &outLpf, &deEssBp, &deEssHp, &airShelf, &scFilt, &scEmph, &lfBump }) q->reset();
     curInGain = inGain; curOutGain = outGain * makeup; curMix = eff.mix;
     curTrimIn = trimIn; curTrimOut = trimOut;
     limGain = 1.0f; limGrPeak = 0.0f;
@@ -140,6 +147,8 @@ void Engine::update()
     useAir = eff.airDb > 0.05f;
     if (useAir) airShelf.setHighShelf (fs, 10000.0, eff.airDb);
 
+    useBump = std::abs (eff.lfBumpDb) > 0.05f;
+    if (useBump) lfBump.setPeak (fs, eff.lfBumpHz, 0.8, eff.lfBumpDb);
     useEmph = eff.scEmphDb > 0.05f;
     if (useEmph) scEmph.setHighShelf (fs, 2100.0, eff.scEmphDb);   // pré-accentuation FM 75 µs
     useScFilt = eff.scFilt > 0;
@@ -344,6 +353,7 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
             yPrev[c] = xi[c] * g;
             float y = eff.satPreGain ? saturate (xi[c], total, c) * g : saturate (xi[c] * g, total, c);
             if (useLpf) y = outLpf.process (y, c);
+            if (useBump) y = lfBump.process (y, c);
             if (eff.deEss)
             {
                 const float b = deEssBp.process (xi[c], c);

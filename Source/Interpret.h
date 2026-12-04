@@ -56,6 +56,7 @@ struct Eff
     float satGrMod = 0.0f;        // la saturation augmente avec la réduction de gain
     float dist2 = 0.0f, dist3 = 0.0f; // harmoniques paires / impaires ajoutées
     float outLpfHz = 0.0f;        // Opto-3A HF rolloff
+    float lfBumpHz = 100.0f, lfBumpDb = 0.0f;   // bosse de grave du transformateur de sortie (Shadow Master)
     // second étage (Zener-X DUAL, Shadow Master : optique puis VCA)
     bool secondStage = false;
     float stage2Ratio = 4.0f, stage2Offset = 0.0f, stage2AttackMs = 1.0f, stage2ReleaseMs = 100.0f;

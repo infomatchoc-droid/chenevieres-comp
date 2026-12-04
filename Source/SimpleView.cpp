@@ -283,8 +283,8 @@ void SimpleView::rebuild()
                 knob (pInput, "INPUT");
                 break;
             case Model::ShadowMaster:
-                toggle (pShadowTube, "TUBE", "ON");
-                knob (pZenerDrive, "ZENER DRIVE");
+                knob (pOptThr, "OPTICAL");
+                buttons (pXfmr, "TRANSFORMER", { "NICKEL", "IRON", "STEEL" }, { 0, 1, 2 }, 62);
                 knob (pInput, "INPUT");
                 break;
             case Model::N3309: case Model::RCRen: limit(); break;
@@ -358,6 +358,7 @@ juce::String SimpleView::valueText (int p) const
         case pLink: case pAir: case pEmphasis: return juce::String (juce::roundToInt (v[p])) + " %";
         case pGate:      return v[p] <= -79.5f ? juce::String ("Off") : fmtDb (v[p], false);
         case pZenerDrive: case pThd: return juce::String (v[p], 1);
+        case pOptThr:    return v[p] < 0.5f ? juce::String ("Off") : juce::String (v[p], 1);
         default:         return fmtDb (v[p]);
     }
 }

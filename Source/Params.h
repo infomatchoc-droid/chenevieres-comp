@@ -46,6 +46,8 @@ enum P : int
     pScListen,    // écoute du sidechain
     pEmphasis,    // Opto-2A (R37), Opto-3A : accentuation des aigus du sidechain, 0..100 %
     pArSelect,    // Tube-One B : Fixed, Manual, Fix/Man
+    pOptThr,      // Shadow Master : seuil de l'étage optique, 0 (off) à 10
+    pXfmr,        // Shadow Master : transformateur de sortie Nickel, Iron, Steel
     numParams
 };
 
@@ -111,6 +113,8 @@ inline const ParamSpec& spec (int p)
         { "sclisten",   "Sidechain listen", Kind::Bool, 0, 1, 0, 0, nullptr, "" },
         { "emphasis",   "HF emphasis",  Kind::Float,  0.0f, 100.0f, 0.0f, 0, nullptr, "%" },
         { "arselect",   "Attack/Release select", Kind::Choice, 0, 2, 1, 0, "Fixed|Manual|Fix/Man", "" },
+        { "optthr",     "Optical threshold", Kind::Float, 0.0f, 10.0f, 5.0f, 0, nullptr, "" },
+        { "xfmr",       "Transformer",  Kind::Choice, 0, 2, 0, 0, "Nickel|Iron|Steel", "" },
     }};
     return t[(std::size_t) p];
 }
