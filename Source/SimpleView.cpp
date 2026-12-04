@@ -298,8 +298,9 @@ void SimpleView::rebuild()
                 knob (pThd, "THD");
                 break;
             case Model::ProCX:
-                buttons (pProMode, "MODE", { "CLEAN", "VINTAGE", "BUS", "PUNCH" }, { 0, 1, 2, 3 }, 62);
-                buttons (pDetector, "DETECTOR", { "PEAK", "RMS" }, { 0, 1 });
+                buttons (pProMode, "STYLE", { "CLEAN", "CLASSIC", "BUS", "PUNCH", "OPTO", "VOCAL", "MASTER", "PUMP" },
+                         { 0, 1, 2, 3, 4, 5, 6, 7 }, 50);
+                buttons (pDetector, "DETECTOR", { "PEAK", "RMS" }, { 0, 1 }, 46);
                 knob (pInput, "INPUT");
                 break;
             case Model::RCVox:

@@ -29,7 +29,7 @@ enum P : int
     pZenerDrive,  // Shadow Master : 0..10
     pThd,         // Zener-X : 0..10
     pZenerDual,   // Zener-X : mode DUAL
-    pProMode,     // Pro-CX : clean, vintage, bus, punch
+    pProMode,     // Pro-CX : clean, classic, bus, punch, opto, vocal, mastering, pumping
     pVoxMode,     // RC-Vox : vox, clean, smooth, punch
     pGate,        // RC-Vox : seuil de gate (-80 = coupé)
     pAir,         // RC-Vox : 0..100
@@ -100,7 +100,7 @@ inline const ParamSpec& spec (int p)
         { "zdrive",     "Zener drive",  Kind::Float,  0.0f, 10.0f, 3.0f, 0, nullptr, "" },
         { "thd",        "THD drive",    Kind::Float,  0.0f, 10.0f, 0.0f, 0, nullptr, "" },
         { "zdual",      "Dual",         Kind::Bool,   0, 1, 0, 0, nullptr, "" },
-        { "promode",    "Pro mode",     Kind::Choice, 0, 3, 0, 0, "Clean|Vintage|Bus|Punch", "" },
+        { "promode",    "Pro mode",     Kind::Choice, 0, 7, 0, 0, "Clean|Classic|Bus|Punch|Opto|Vocal|Mastering|Pumping", "" },
         { "voxmode",    "Vox mode",     Kind::Choice, 0, 3, 0, 0, "Vox|Clean|Smooth|Punch", "" },
         { "gate",       "Gate",         Kind::Float, -80.0f, 0.0f, -80.0f, 0, nullptr, "dB" },
         { "air",        "Air",          Kind::Float,  0.0f, 100.0f, 0.0f, 0, nullptr, "%" },

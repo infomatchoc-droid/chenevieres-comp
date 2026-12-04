@@ -163,3 +163,11 @@ attaque 11 crans 5-100 ms (28-570 ms en Comp 2) ; release 21 crans 10 ms-2 s ; p
 fonction THD : limiteur contourné, circuit poussé à 2 % et plus. MODE (param `zenermode`) remplace COMPRESS/LIMIT et
 DUAL (inventé) ; THD (défaut 0 = off). Mesuré : Comp 1 2:1 ; Limit ~15-18:1 ; THD en mode normal < 0,1 % ;
 fonction THD 0,2 à 3,4 % à -8 dBFS.
+
+### Pro-CX ← FabFilter Pro-C 2 (manuel)
+8 styles : Clean (direct, propre, programme), Classic (contre-réaction vintage, très programme), Bus (colle, release qui
+respire), Punch (analogique), Opto (lent, genou très doux), Vocal (ratio et genou automatiques 3:1 / 14 dB), Mastering
+(transparent, pas d'effet programme), Pumping (retour à vitesse constante). STYLE garde les anciens indices (0 Clean,
+1 Classic = ancien Vintage, 2 Bus, 3 Punch) : les sessions existantes ne bougent pas. Lookahead et Hold non modélisés.
+Mesuré (4:1, release 200 ms) : retour 50 % bref / long : Clean 176/296, Classic 154/560, Bus 221/454, Opto 165/232,
+Mastering 148/148, Pumping 99/99 ms.

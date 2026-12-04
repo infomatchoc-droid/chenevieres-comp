@@ -418,20 +418,48 @@ Eff interpret (Model m, const Values& v)
             break;
         }
         case Model::ProCX:
+        {
+            // FabFilter Pro-C 2 (manuel) : 8 styles : Clean (direct, très peu de distorsion, programme), Classic
+            // (contre-réaction vintage, très programme), Opto (lent, genou très doux), Vocal (ratio et genou
+            // automatiques), Mastering (transparent), Bus (colle, release qui respire), Punch (analogique
+            // traditionnel), Pumping (pompage marqué). Plages complètes de ratio, genou, attaque et release.
             e.inputDb = clampf (v[pInput], -24.0f, 24.0f);
-            e.autoGain = v.on (pAutoGain);
             e.detector = v.choice (pDetector) == 1 ? Detector::Rms : Detector::Peak;
             e.rmsMs = 10.0f;
+            e.autoRelease = true;   // tous les styles sont dépendants du programme
+            e.releaseSlowMs = e.releaseMs * 2.0f;
             switch (v.choice (pProMode))
             {
-                case 1: e.feedback = true; e.sat = Sat::Transformer; e.satDrive = 0.2f; break; // vintage
-                case 2: e.detector = Detector::Rms; e.rmsMs = 20.0f; e.autoRelease = true;    // bus
-                        e.releaseSlowMs = e.releaseMs * 4.0f; break;
-                case 3: e.attackMs = std::max (e.attackMs, 10.0f); e.kneeDb = std::min (e.kneeDb, 3.0f); break; // punch
-                default: break;
+                case 1: // Classic
+                    e.feedback = true; e.sat = Sat::Transformer; e.satDrive = 0.15f;
+                    e.releaseSlowMs = e.releaseMs * 4.0f; break;
+                case 2: // Bus
+                    e.detector = Detector::Rms; e.rmsMs = 20.0f;
+                    e.releaseSlowMs = e.releaseMs * 3.0f; e.programMs = 250.0f;
+                    e.sat = Sat::Console; e.satDrive = 0.06f; break;
+                case 3: // Punch
+                    e.detector = Detector::Rms; e.rmsMs = 1.0f;
+                    e.kneeDb = std::min (e.kneeDb, 3.0f);
+                    e.sat = Sat::Console; e.satDrive = 0.1f; break;
+                case 4: // Opto
+                    e.detector = Detector::Opto;
+                    e.kneeDb = std::max (e.kneeDb, 14.0f);
+                    e.attackMs = std::max (e.attackMs * 2.0f, 5.0f);
+                    e.releaseSlowMs = e.releaseMs * 5.0f; break;
+                case 5: // Vocal : ratio et genou automatiques
+                    e.ratio = 3.0f; e.kneeDb = 14.0f;
+                    e.detector = Detector::Rms; e.rmsMs = 5.0f; break;
+                case 6: // Mastering : transparent
+                    e.detector = Detector::Rms; e.rmsMs = 5.0f;
+                    e.autoRelease = v.on (pAutoRelease); break;
+                case 7: // Pumping : retour à vitesse constante, très audible
+                    e.detector = Detector::Rms; e.rmsMs = 1.0f;
+                    e.releaseRateDbS = 12000.0f / std::max (10.0f, e.releaseMs); break;
+                default: break;   // Clean
             }
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 400.0f);
             break;
+        }
 
         case Model::RCRen:
             e.detector = Detector::Rms; e.rmsMs = 5.0f;
