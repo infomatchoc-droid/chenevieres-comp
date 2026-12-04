@@ -65,3 +65,18 @@ Tant qu'un modèle n'a pas son fichier de façade, le plugin affiche une façade
 
 Comme l'EQ : la version est dans `CMakeLists.txt`, les installeurs sont dans les artefacts du build GitHub
 (Windows `.exe`, Mac `.pkg`, kits de signature AAX).
+
+## Modèles calés sur leur fiche technique (v0.3+)
+
+Outil de mesure : `g++ -O2 -std=c++20 -I. tools/measure/measure.cpp Source/CompEngine.cpp Source/Interpret.cpp -o measure`
+puis `./measure fet76 ratio=4 threshold=-20 attack=0.3 release=300` : courbe statique, pente, THD, attaque, retour
+après une salve courte (50 ms) et longue (2 s).
+
+### FET-76 ← UREI / Universal Audio 1176LN
+Fiche : attaque 20-800 µs, release 50 ms-1,1 s, ratios 4/8/12/20, pas de seuil réglable (le seuil interne dépend du
+ratio : -32 / -27 / -26 / -25 dBm), < 0,5 % THD en limitation (release 1,1 s), release et ratio dépendants du programme,
+All buttons : ratio entre 12:1 et 20:1, polarisations décalées, attaque retardée sur les transitoires, forte distorsion.
+Mesuré : décalage de seuil -7 / -2 / -1 / 0 dB ; 4:1 qui glisse vers 5:1 en compression soutenue ; retour après un
+transitoire = réglage (52 / 310 / 1138 ms pour 50 / 300 / 1100), 2 à 2,4 fois plus lent après une compression soutenue ;
+THD 0,05-0,2 % entre 8 et 15 dB de réduction ; All buttons : seuil -3 dB, courbe qui recule légèrement, 0,3 % à 10 dB
+et plusieurs % au-delà de 18 dB de réduction.

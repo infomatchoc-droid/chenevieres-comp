@@ -70,18 +70,35 @@ Eff interpret (Model m, const Values& v)
     {
         case Model::FET76:
         {
+            // UREI / UA 1176LN (fiche technique) : pas de bouton de seuil, le seuil interne dépend du ratio
+            // (-32 dBm à 4:1, -27 à 8:1, -26 à 12:1, -25 à 20:1), attaque 20-800 µs, release 50 ms-1,1 s
+            // dépendant du programme, moins de 0,5 % de THD en limitation (release 1,1 s).
             static const float r[] = { 4, 8, 12, 20 };
+            static const float thrOfs[] = { -7.0f, -2.0f, -1.0f, 0.0f };
+            static const float knee[] = { 8.0f, 5.0f, 4.0f, 3.0f };
+            static const float attMul[] = { 1.0f, 1.08f, 1.15f, 1.25f };   // les petits ratios gardent l'attaque la plus rapide
             e.detector = Detector::Peak;
             e.ratio = snap (e.ratio, r, 4, true);
-            e.attackMs = clampf (e.attackMs, 0.02f, 0.8f);
+            const int ri = e.ratio <= 4.0f ? 0 : e.ratio <= 8.0f ? 1 : e.ratio <= 12.0f ? 2 : 3;
+            e.thresholdDb += thrOfs[ri];
+            e.kneeDb = knee[ri];
+            e.attackMs = clampf (e.attackMs, 0.02f, 0.8f) * attMul[ri];
             e.releaseMs = clampf (e.releaseMs, 50.0f, 1100.0f);
-            e.autoRelease = false;
-            e.kneeDb = e.ratio <= 4.0f ? 6.0f : 3.0f;
-            e.sat = Sat::Fet; e.satDrive = 0.25f; e.satGrMod = 0.6f;
+            // release dépendant du programme : rapide après un transitoire, plus lent après une compression soutenue
+            e.autoRelease = true;
+            e.releaseSlowMs = e.releaseMs * 2.5f;
+            e.programMs = 1500.0f;  // il faut rester en compression un moment avant que le release ralentisse
+            e.ratioCreep = 0.25f;   // le ratio monte un peu après le transitoire (4:1 -> 5:1 en compression soutenue)
+            e.sat = Sat::Fet; e.satDrive = 0.045f; e.satGrMod = 0.3f; e.satPreGain = true;
             if (v.on (pFetAll))
             {
-                e.ratio = 30.0f; e.kneeDb = 0.0f; e.overshoot = 0.35f;
-                e.satDrive = 0.55f; e.satGrMod = 1.2f;
+                // All buttons : ratio entre 12:1 et 20:1, courbe qui « recule », polarisations décalées :
+                // seuil plus bas, attaque retardée sur les transitoires, release en plateau, distorsion forte
+                e.ratio = 16.0f; e.kneeDb = 0.0f; e.overshoot = 0.08f;
+                e.thresholdDb -= 3.0f;
+                e.attackLagMs = 2.0f;
+                e.releaseSlowMs = e.releaseMs * 4.0f;
+                e.satDrive = 0.4f; e.satGrMod = 0.4f;
             }
             e.scHpfHz = 0.0f;
             break;

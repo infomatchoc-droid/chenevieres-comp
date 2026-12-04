@@ -60,12 +60,13 @@ private:
 
     // états par canal
     float rms[2] {}, env[2] {}, env2[2] {}, slow[2] {}, memory[2] {}, yPrev[2] {};
+    float tHold[2] {};   // cible maintenue 20 ms : « en compression » malgré les passages à zéro
     float gateEnv[2] {}, deEnv[2] {}, dcX[2] {}, dcY[2] {}, over[2] {};
     float grPeak[2] {};
     float limGain = 1.0f, limGrPeak = 0.0f, aLimRel = 0.0f;
 
     // coefficients
-    float aAtt = 0, aRel = 0, aRelSlow = 0, aRms = 0, aSlowAvg = 0, aMem = 0;
+    float aAtt = 0, aAttLag = 0, aHold = 0, aRel = 0, aRelSlow = 0, aRms = 0, aSlowAvg = 0, aMem = 0;
     float a2Att = 0, a2Rel = 0, aGateA = 0, aGateR = 0, aDeA = 0, aDeR = 0, aDc = 0;
     float inGain = 1, outGain = 1, makeup = 1;
     float curInGain = 1, curOutGain = 1, curMix = 1;

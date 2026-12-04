@@ -127,6 +127,14 @@ int main()
         CHECK (on.outDb > off.outDb + 2.0f, "Auto Gain : %.2f -> %.2f dB", off.outDb, on.outDb);
     }
 
+    // 9) FET-76 (fiche 1176LN) : le seuil interne dépend du ratio (4:1 compresse ~7 dB plus tôt que 20:1)
+    {
+        Values a; a[pThreshold] = -12; a[pRatio] = 4;
+        Values b = a; b[pRatio] = 20;
+        const auto r4 = run (Model::FET76, a, -15.0f), r20 = run (Model::FET76, b, -15.0f);
+        CHECK (r4.grDb < -1.5f && r20.grDb > -0.5f, "FET-76 seuil/ratio : 4:1 %.2f dB, 20:1 %.2f dB", r4.grDb, r20.grDb);
+    }
+
     if (failures == 0) std::printf ("Tous les tests passent.\n");
     return failures == 0 ? 0 : 1;
 }

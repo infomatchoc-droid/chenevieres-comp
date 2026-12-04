@@ -49,7 +49,7 @@ void Engine::reset()
 {
     for (int c = 0; c < 2; ++c)
     {
-        rms[c] = env[c] = env2[c] = slow[c] = memory[c] = yPrev[c] = 0;
+        rms[c] = env[c] = env2[c] = slow[c] = memory[c] = yPrev[c] = tHold[c] = 0;
         gateEnv[c] = deEnv[c] = dcX[c] = dcY[c] = over[c] = 0;
         grPeak[c] = 0;
     }
@@ -93,13 +93,15 @@ void Engine::update()
 {
     dirty = false;
     aAtt = coefMs (fs, eff.attackMs);
+    aHold = coefMs (fs, 20.0f);
+    aAttLag = coefMs (fs, std::max (eff.attackMs, eff.attackLagMs));
     aRel = coefMs (fs, eff.releaseMs);
     aRelSlow = coefMs (fs, eff.releaseSlowMs);
     float rmsMs = eff.rmsMs;
     if (eff.detector == Detector::Opto) rmsMs = 10.0f;
     if (eff.detector == Detector::VariMu) rmsMs = 3.0f;
     aRms = rmsMs > 0 ? coefMs (fs, rmsMs) : 0.0f;
-    aSlowAvg = coefMs (fs, 400.0f);
+    aSlowAvg = coefMs (fs, eff.programMs);
     aMem = coefMs (fs, 2500.0f);
     a2Att = coefMs (fs, eff.stage2AttackMs);
     a2Rel = coefMs (fs, eff.stage2ReleaseMs);
@@ -156,7 +158,8 @@ float Engine::saturate (float x, float gr, int c)
                 y = (std::tanh (k * (x + b)) - tb) / (k * (1.0f - tb * tb)); dc = true; break;
             }
             case Sat::Fet:
-                y = std::tanh (k * x) / k; break;
+                // FET en diviseur de tension : surtout de l'harmonique 2, un peu de 3
+                y = std::tanh (k * x) / k + 0.09f * drive * x * x; dc = true; break;
             case Sat::Diode:
             {
                 const float u = x + 0.25f * drive * x * std::abs (x);
@@ -241,7 +244,23 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
             if (eff.overshoot > 0) target *= (1.0f + eff.overshoot);
 
             float& e = env[c];
-            if (target < e) e = target + aAtt * (e - target);
+            // moyenne lente de la réduction : sert au relâchement et au ratio dépendants du programme
+            // la moyenne ne s'accumule que pendant la compression ; pendant le retour, elle suit l'enveloppe
+            tHold[c] = target < tHold[c] ? target : target + aHold * (tHold[c] - target);
+            if (tHold[c] < e + 0.5f) slow[c] = e + aSlowAvg * (slow[c] - e);
+            else slow[c] = std::max (slow[c], e);
+            if (eff.ratioCreep > 0 && eff.ratio > 1.0f && eff.ratio < 999.0f)
+            {
+                // le ratio grimpe (jusqu'à x (1 + ratioCreep)) quand la compression dure
+                const float rr = eff.ratio * (1.0f + eff.ratioCreep * std::clamp (-slow[c] / 6.0f, 0.0f, 1.0f));
+                target *= (1.0f - 1.0f / rr) / (1.0f - 1.0f / eff.ratio);
+            }
+            if (target < e)
+            {
+                // au repos, un transitoire est saisi avec retard (attackLagMs), puis l'attaque normale reprend
+                const float a = (eff.attackLagMs > 0 && e > -1.0f) ? aAttLag : aAtt;
+                e = target + a * (e - target);
+            }
             else
             {
                 float a = aRel;
@@ -255,7 +274,6 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                 }
                 else if (eff.autoRelease)
                 {
-                    slow[c] = e + aSlowAvg * (slow[c] - e);
                     const float w = std::clamp (-slow[c] / 6.0f, 0.0f, 1.0f);
                     a = aRel * (1 - w) + aRelSlow * w;
                 }
@@ -273,7 +291,7 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
 
             const float g = dbToGain (total);
             yPrev[c] = xi[c] * g;
-            float y = saturate (xi[c] * g, total, c);
+            float y = eff.satPreGain ? saturate (xi[c], total, c) * g : saturate (xi[c] * g, total, c);
             if (useLpf) y = outLpf.process (y, c);
             if (eff.deEss)
             {

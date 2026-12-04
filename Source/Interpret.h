@@ -29,6 +29,10 @@ struct Eff
     bool autoRelease = false;     // relâchement dépendant du programme
     float releaseSlowMs = 1200.0f;// relâchement lent (auto, opto, vari-mu)
     float overshoot = 0.0f;       // FET « all buttons » : dépassement à l'attaque
+    float ratioCreep = 0.0f;      // le ratio monte jusqu'à x (1 + ratioCreep) quand la compression dure (1176)
+    float programMs = 400.0f;     // durée de compression avant de passer au release lent (« transition time »)
+    bool satPreGain = false;      // la saturation suit le signal qui entre dans l'atténuateur (FET), pas la sortie
+    float attackLagMs = 0.0f;     // attaque retardée sur un transitoire qui arrive au repos (1176 all buttons)
     // gains
     float inputDb = 0.0f;
     float outputDb = 0.0f;

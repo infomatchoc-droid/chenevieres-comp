@@ -338,7 +338,7 @@ juce::String SimpleView::valueText (int p) const
                                                   : juce::String (e.ratio, e.ratio < 10 ? 1 : 0) + " : 1";
         case pKnee:      return juce::String (e.kneeDb, 1) + " dB";
         case pAttack:    return fmtMs (e.attackMs);
-        case pRelease:   return e.autoRelease ? "Auto" : fmtMs (e.releaseMs);
+        case pRelease:   return (e.autoRelease && v.on (pAutoRelease)) ? "Auto" : fmtMs (e.releaseMs);
         case pOutput:    return fmtDb (e.outputDb);
         case pScFreq:    return fmtHz (v[p]);
         case pScHpf:     return v[p] < 10.0f ? juce::String ("Off") : fmtHz (v[p]);
