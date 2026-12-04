@@ -96,3 +96,9 @@ Fiche : cellule T4B en contre-réaction, électronique à transistors ; attaque 
 transitoires ; release 60 ms pour 50 % puis 0,5 à 5 s selon la durée ; Limit : ratio qui approche 50:1 ; < 0,3 % THD.
 Mesuré : Compress 3,5:1 au-dessus du genou, Limit ~20:1 et plus ; attaque ~1,8 ms ; retour 50 % en 58-77 ms, 90 % en
 0,34 s (brève) à 1 s (longue) ; THD 0,05 à 0,15 %.
+
+### Tube-One B ← Tube-Tech CL 1B
+Fiche : optique, lampes push-pull ; seuil off à -40 dBu ; ratio 2:1 à 10:1 ; attaque 0,5-300 ms ; release 50 ms-10 s ;
+sélecteur Fixed (1 ms / 50 ms), Manual, Fix/Man (release rapide fixe + lent manuel = release adaptatif).
+Nouveau réglage ATTACK / RELEASE (param `arselect`). Mesuré : Fixed 50 % en 61 ms ; Manual (1 s) 63 % en ~1 s ;
+Fix/Man 90 % en 0,22 s (brève) à 0,6 s (longue) ; 4:1 ; THD 0,1 à 0,2 %.

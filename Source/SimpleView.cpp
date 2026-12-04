@@ -249,6 +249,9 @@ void SimpleView::rebuild()
             case Model::FET76:   toggle (pFetAll, "ALL BUTTONS", "ON"); break;
             case Model::Opto2A:  limit(); knob (pEmphasis, "EMPHASIS (R37)"); break;
             case Model::Opto3A:  limit(); toggle (pHfRolloff, "HF ROLLOFF", "ON"); knob (pEmphasis, "HF EMPHASIS"); break;
+            case Model::TubeOneB:
+                buttons (pArSelect, "ATTACK / RELEASE", { "FIXED", "MANUAL", "FIX / MAN" }, { 0, 1, 2 }, 70);
+                break;
             case Model::A2500:
                 buttons (pPunch, "PUNCH", { "OFF", "LOW", "MED", "HIGH" }, { 0, 1, 2, 3 });
                 buttons (pFeedback, "TYPE", { "FEED FWD", "FEED BACK" }, { 0, 1 }, 78);

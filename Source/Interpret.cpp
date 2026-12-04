@@ -142,15 +142,26 @@ Eff interpret (Model m, const Values& v)
             break;
         }
         case Model::TubeOneB:
+        {
+            // Tube-Tech CL 1B (fiche) : optique, amplificateur à lampes push-pull ; seuil off à -40 dBu ;
+            // ratio 2:1 à 10:1 ; attaque 0,5-300 ms ; release 50 ms-10 s ; sélecteur Fixed (1 ms / 50 ms),
+            // Manual, Fix/Man (release rapide fixe + release lent manuel : release adaptatif, pour le mix).
             e.detector = Detector::Opto;
-            e.ratio = clampf (e.ratio, 1.5f, 12.0f);
-            e.attackMs = clampf (e.attackMs, 1.0f, 100.0f);
-            e.releaseMs = clampf (e.releaseMs, 100.0f, 2500.0f);
-            e.releaseSlowMs = e.releaseMs * 3.0f;
+            e.ratio = clampf (e.ratio, 2.0f, 10.0f);
+            e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f);
             e.kneeDb = 8.0f;
-            e.sat = Sat::Tube; e.satDrive = 0.28f;
+            const float att = clampf (e.attackMs, 0.5f, 300.0f), rel = clampf (e.releaseMs, 50.0f, 10000.0f);
+            switch (v.choice (pArSelect))
+            {
+                case 0:  e.attackMs = 1.0f; e.releaseMs = 50.0f; e.releaseSlowMs = 50.0f; break;   // Fixed
+                case 2:  e.attackMs = att; e.releaseMs = 50.0f; e.releaseSlowMs = rel; break;       // Fix/Man
+                default: e.attackMs = att; e.releaseMs = rel; e.releaseSlowMs = rel; break;        // Manual
+            }
+            e.autoRelease = true;
+            e.sat = Sat::Tube; e.satDrive = 0.22f;
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 1000.0f);
             break;
+        }
 
         case Model::BusCompG:
         {
