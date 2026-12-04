@@ -387,20 +387,34 @@ Eff interpret (Model m, const Values& v)
 
         case Model::ZenerX:
         {
-            const bool dual = v.on (pZenerDual);
+            // Chandler / EMI TG12413 Zener Limiter (fiche) : Comp 1 (2:1, temps lents, façon Altec 436 / RS124),
+            // Comp 2 (courbe de Comp 1, releases rapides), Limit (rapide, façon Fairchild 660) ; attaque 11 crans
+            // 5-100 ms (28-570 ms en Comp 2) ; release 21 crans 10 ms-2 s ; passe-haut du sidechain 30/50/90/150/300 Hz ;
+            // fonction THD : contourne le limiteur et pousse le circuit à 2 % de THD et plus.
+            static const float att[] = { 5, 8, 12, 18, 25, 37, 50, 62, 75, 87, 100 };
+            static const float att2[] = { 28, 47, 68, 100, 125, 210, 285, 350, 425, 495, 570 };
+            static const float rel[] = { 10, 25, 50, 65, 75, 100, 125, 150, 200, 250, 300, 350, 400, 450, 500, 625, 750,
+                                         1000, 1250, 1500, 2000 };
+            static const float hp[] = { 30, 50, 90, 150, 300 };
+            const int mode = v.choice (pZenerMode);
             e.detector = Detector::Peak;
-            e.ratio = (limit || dual) ? 20.0f : 4.0f;
-            e.kneeDb = (limit || dual) ? 2.0f : 6.0f;
-            e.attackMs = clampf (e.attackMs, 0.1f, 30.0f);
-            e.releaseMs = clampf (e.releaseMs, 100.0f, 10000.0f);
+            if (mode == 2) { e.ratio = 20.0f; e.kneeDb = 4.0f; }      // Limit
+            else           { e.ratio = 2.0f;  e.kneeDb = 6.0f; }      // Comp 1 / Comp 2
+            e.attackMs = mode == 1 ? snap (clampf (e.attackMs, 28.0f, 570.0f), att2, 11, true)
+                                   : snap (clampf (e.attackMs, 5.0f, 100.0f), att, 11, true);
+            float r = snap (clampf (e.releaseMs, 10.0f, 2000.0f), rel, 21, true);
+            if (mode == 0) r = std::max (r, 300.0f);                 // Comp 1 : temps lents
+            e.releaseMs = r;
             e.autoRelease = false;
-            if (dual)
+            const float thd = v[pThd];
+            if (thd > 0.05f)
             {
-                e.secondStage = true; e.stage2Ratio = 3.0f; e.stage2Offset = -8.0f;
-                e.stage2AttackMs = 10.0f; e.stage2ReleaseMs = 400.0f;
+                // THD : limiteur contourné, le circuit est poussé (2 % et plus)
+                e.thresholdDb = 100.0f;
+                e.sat = Sat::Zener; e.satDrive = 0.3f + 0.05f * thd; e.satPreGain = true;
             }
-            e.sat = Sat::Zener; e.satDrive = v[pThd] / 10.0f;
-            e.scHpfHz = clampf (e.scHpfHz, 0.0f, 1000.0f);
+            else { e.sat = Sat::Zener; e.satDrive = 0.05f; e.satPreGain = true; }
+            e.scHpfHz = e.scHpfHz >= 10.0f ? snap (clampf (e.scHpfHz, 30.0f, 300.0f), hp, 5, true) : 0.0f;
             break;
         }
         case Model::ProCX:

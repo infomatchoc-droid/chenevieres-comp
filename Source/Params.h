@@ -50,6 +50,7 @@ enum P : int
     pXfmr,        // Shadow Master : transformateur de sortie Nickel, Iron, Steel
     pLimLevel,    // N-3309 : seuil du limiteur, +4 à +15 dBu
     pSlowAttack,  // N-3309 : attaque lente + sidechain moins sensible au grave
+    pZenerMode,   // Zener-X : Comp 1, Comp 2, Limit
     numParams
 };
 
@@ -97,7 +98,7 @@ inline const ParamSpec& spec (int p)
         { "hfroll",     "HF rolloff",   Kind::Bool,   0, 1, 0, 0, nullptr, "" },
         { "shtube",     "Tube",         Kind::Bool,   0, 1, 1, 0, nullptr, "" },
         { "zdrive",     "Zener drive",  Kind::Float,  0.0f, 10.0f, 3.0f, 0, nullptr, "" },
-        { "thd",        "THD drive",    Kind::Float,  0.0f, 10.0f, 2.0f, 0, nullptr, "" },
+        { "thd",        "THD drive",    Kind::Float,  0.0f, 10.0f, 0.0f, 0, nullptr, "" },
         { "zdual",      "Dual",         Kind::Bool,   0, 1, 0, 0, nullptr, "" },
         { "promode",    "Pro mode",     Kind::Choice, 0, 3, 0, 0, "Clean|Vintage|Bus|Punch", "" },
         { "voxmode",    "Vox mode",     Kind::Choice, 0, 3, 0, 0, "Vox|Clean|Smooth|Punch", "" },
@@ -119,6 +120,7 @@ inline const ParamSpec& spec (int p)
         { "xfmr",       "Transformer",  Kind::Choice, 0, 2, 0, 0, "Nickel|Iron|Steel", "" },
         { "limlevel",   "Limit level",  Kind::Float,  4.0f, 15.0f, 15.0f, 0, nullptr, "dBu" },
         { "slowatt",    "Slow attack",  Kind::Bool,   0, 1, 0, 0, nullptr, "" },
+        { "zenermode",  "Zener mode",   Kind::Choice, 0, 2, 2, 0, "Comp 1|Comp 2|Limit", "" },
     }};
     return t[(std::size_t) p];
 }

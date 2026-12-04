@@ -294,8 +294,7 @@ void SimpleView::rebuild()
                 break;
             case Model::RCRen: limit(); break;
             case Model::ZenerX:
-                limit();
-                toggle (pZenerDual, "DUAL", "ON");
+                buttons (pZenerMode, "MODE", { "COMP 1", "COMP 2", "LIMIT" }, { 0, 1, 2 }, 62);
                 knob (pThd, "THD");
                 break;
             case Model::ProCX:
@@ -362,7 +361,8 @@ juce::String SimpleView::valueText (int p) const
         case pMix:       return juce::String (juce::roundToInt (v[p])) + " %";
         case pLink: case pAir: case pEmphasis: return juce::String (juce::roundToInt (v[p])) + " %";
         case pGate:      return v[p] <= -79.5f ? juce::String ("Off") : fmtDb (v[p], false);
-        case pZenerDrive: case pThd: return juce::String (v[p], 1);
+        case pZenerDrive: return juce::String (v[p], 1);
+        case pThd:       return v[p] < 0.05f ? juce::String ("Off") : juce::String (v[p], 1);
         case pLimLevel:  return "+" + juce::String (v[p], 1) + " dBu";
         case pOptThr:    return v[p] < 0.5f ? juce::String ("Off") : juce::String (v[p], 1);
         default:         return fmtDb (v[p]);

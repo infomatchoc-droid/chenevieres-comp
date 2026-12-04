@@ -156,3 +156,10 @@ Fiche : pont de diodes, classe A ; compresseur (contre-réaction 2254) puis limi
 Interface : LIMITER (param `limit`), LIMIT LEVEL (`limlevel`), ATTACK SLOW (`slowatt`). Moteur : en contre-réaction,
 le second étage lit la sortie du premier (bug corrigé) et le make-up précède le limiteur.
 Mesuré : 4:1 atteint ~12 dB au-dessus du seuil ; Auto 96 ms / 1,4 s ; limiteur brickwall au niveau réglé ; THD < 0,08 %.
+
+### Zener-X ← Chandler / EMI TG12413 Zener Limiter
+Fiche : Comp 1 (2:1 lent, Altec 436/RS124), Comp 2 (courbe de Comp 1, releases rapides), Limit (rapide, Fairchild 660) ;
+attaque 11 crans 5-100 ms (28-570 ms en Comp 2) ; release 21 crans 10 ms-2 s ; passe-haut du sidechain 30/50/90/150/300 Hz ;
+fonction THD : limiteur contourné, circuit poussé à 2 % et plus. MODE (param `zenermode`) remplace COMPRESS/LIMIT et
+DUAL (inventé) ; THD (défaut 0 = off). Mesuré : Comp 1 2:1 ; Limit ~15-18:1 ; THD en mode normal < 0,1 % ;
+fonction THD 0,2 à 3,4 % à -8 dBFS.
