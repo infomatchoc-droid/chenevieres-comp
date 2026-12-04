@@ -237,30 +237,38 @@ Eff interpret (Model m, const Values& v)
         }
         case Model::PressorX:
         {
+            // Empirical Labs Distressor EL8-X (fiche) : 8 courbes au bouton RATIO : 1:1 (chaleur sans compression),
+            // 2, 3, 4, 6, 10:1 « Opto » (détecteur optique séparé, release jusqu'à 20 s), 20:1, Nuke (brickwall) ;
+            // attaque 50 µs à 50 ms ; release 50 ms à 3,5 s ; Dist 2 (harmonique 2, lampe), Dist 3 (harmonique 3,
+            // bande) ; British Mode (surcharge façon 1176, sur tous les ratios) ; détecteur : passe-haut 100 Hz ou
+            // accentuation des aigus (band emphasis).
             static const float r[] = { 1, 2, 3, 4, 6, 10, 20 };
-            const int det = v.choice (pDetector);
-            e.detector = det == 2 ? Detector::Opto : det == 1 ? Detector::Rms : Detector::Peak;
-            e.rmsMs = 8.0f;
-            e.ratio = snap (e.ratio, r, 7, true);
-            if (v.on (pFetAll)) { e.ratio = 1000.0f; e.overshoot = 0.2f; }
-            e.attackMs = clampf (e.attackMs, 0.05f, 30.0f);
-            e.releaseMs = clampf (e.releaseMs, 50.0f, 5000.0f);
-            e.releaseSlowMs = e.releaseMs * 3.0f;
-            e.kneeDb = 3.0f;
+            const float rp = v[pRatio];
+            const bool nuke = rp > 25.0f;
+            e.ratio = nuke ? 1000.0f : snap (rp, r, 7, true);
+            const bool opto = ! nuke && e.ratio > 8.0f && e.ratio < 15.0f;
+            e.detector = opto ? Detector::Opto : Detector::Rms;
+            e.rmsMs = 1.0f;
+            e.attackMs = clampf (e.attackMs, 0.05f, 50.0f);
+            e.releaseMs = clampf (e.releaseMs, 50.0f, opto ? 20000.0f : 3500.0f);
+            e.releaseSlowMs = opto ? e.releaseMs * 4.0f : e.releaseMs * 3.0f;
+            e.kneeDb = nuke ? 0.0f : 4.0f;   // genou « classique »
+            if (e.ratio <= 1.0f) e.thresholdDb = 100.0f;   // 1:1 : aucune compression, juste la couleur
             e.inputDb = 0.0f;
-            switch (v.choice (pPressorMode))
+            e.sat = Sat::Tube; e.satDrive = 0.1f;          // mode propre : un peu d'harmonique 2
+            e.satPreGain = true;                           // la couleur vient de l'étage d'entrée
+            e.dist2 = v.on (pDist2) ? 0.25f : 0.0f;
+            e.dist3 = v.on (pDist3) ? 0.4f : 0.0f;
+            if (v.on (pFetAll))
             {
-                case 0: e.sat = Sat::None; break;                                              // clean
-                case 1: e.sat = Sat::Tube; e.satDrive = 0.2f; e.autoRelease = true; break;      // classic
-                case 2: e.sat = Sat::Transformer; e.satDrive = 0.3f; e.kneeDb = 1.0f; break;   // brit
-                case 3: e.sat = Sat::Tape; e.satDrive = 0.35f; e.kneeDb = 8.0f; break;         // tape
-                default: e.sat = Sat::Fet; e.satDrive = 0.5f; e.ratio = 1000.0f;                // nuke
-                         e.kneeDb = 0.0f; e.attackMs = std::min (e.attackMs, 0.3f); break;
+                // British Mode : courbe de surcharge façon 1176 « all buttons »
+                e.overshoot = 0.08f; e.attackLagMs = 1.5f; e.thresholdDb -= 3.0f;
+                e.sat = Sat::Fet; e.satDrive = 0.35f; e.satGrMod = 0.4f; e.satPreGain = true;
             }
-            e.dist2 = v.on (pDist2) ? 0.35f : 0.0f;
-            e.dist3 = v.on (pDist3) ? 0.35f : 0.0f;
+            const int det = v.choice (pDetector);
+            e.scHpfHz = det == 1 ? 100.0f : 0.0f;
+            e.scEmphDb = det == 2 ? 8.0f : 0.0f;
             e.link = v[pLink] >= 50.0f ? 1.0f : 0.0f;
-            e.scHpfHz = e.scHpfHz > 0.0f ? 100.0f : 0.0f;  // voyant HP : 100 Hz fixe
             break;
         }
         case Model::Fair670:

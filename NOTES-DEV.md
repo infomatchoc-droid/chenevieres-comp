@@ -121,3 +121,11 @@ réglage de temps : attaque selon le dépassement (15 / 5 / 3 ms pour 10 / 20 / 
 Moteur : pente imposée (`slope`), attaque selon le dépassement (`attackProgram`), release à vitesse constante
 (`releaseRateDbS`). Bouton RATIO : 1-20 ratio, 20-30 inf:1, 30-40 Infinity+ jusqu'à -1:1 ; Attack affiche
 « Programme », Release « 125 dB/s ». Mesuré : 4:1 net ; -1:1 au maximum ; attaque 18,8 / 7,2 / 4,3 ms.
+
+### Pressor-X ← Empirical Labs Distressor EL8-X
+Fiche : 8 courbes au bouton RATIO (1:1 chaleur sans compression, 2, 3, 4, 6, 10:1 Opto, 20:1, Nuke brickwall) ; attaque
+50 µs-50 ms ; release 50 ms-3,5 s (20 s en Opto) ; Dist 2 (H2, lampe), Dist 3 (H3, bande) ; British Mode ; détecteur
+passe-haut 100 Hz ou band emphasis. Les anciens modes Clean/Classic/Brit/Tape/Nuke (inventés) sont remplacés :
+RATIO > 25 = Nuke ; 10:1 = Opto ; DETECTOR OFF / HP 100 / BAND ; BRITISH MODE (ancien bouton ∞) ; DIST 2 ; DIST 3.
+La couleur suit le niveau d'entrée. Mesuré : THD 0,05 / 0,3 / 1,4 % à -20 / -8 / 0 dBFS ; Dist 2 0,3 à 3,3 % ;
+Dist 3 0,2 à 11 %.

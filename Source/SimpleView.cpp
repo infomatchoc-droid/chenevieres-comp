@@ -257,11 +257,10 @@ void SimpleView::rebuild()
                 buttons (pFeedback, "TYPE", { "NEW", "OLD" }, { 0, 1 });
                 break;
             case Model::PressorX:
-                buttons (pPressorMode, "MODE", { "CLEAN", "CLASSIC", "BRIT", "TAPE", "NUKE" }, { 0, 1, 2, 3, 4 }, 54);
-                buttons (pDetector, "DETECTOR", { "PEAK", "RMS", "OPTO" }, { 0, 1, 2 }, 48);
+                buttons (pDetector, "DETECTOR", { "OFF", "HP 100", "BAND" }, { 0, 1, 2 }, 52);
+                toggle (pFetAll, "BRITISH MODE", "ON", 70);
                 toggle (pDist2, "DIST 2", "ON", 56);
                 toggle (pDist3, "DIST 3", "ON", 56);
-                toggle (pFetAll, "RATIO", juce::CharPointer_UTF8 ("\xe2\x88\x9e : 1"), 56);
                 break;
             case Model::Fair670: case Model::VariMuV:
             {
@@ -337,7 +336,9 @@ juce::String SimpleView::valueText (int p) const
     switch (p)
     {
         case pThreshold: return fmtDb (e.thresholdDb, false);
-        case pRatio:     if (e.slope < -1.001f) return juce::String (-1.0f / (-1.0f - e.slope), 1) + " : 1";
+        case pRatio:     if (model == Model::PressorX && e.ratio >= 999.0f) return juce::String ("Nuke");
+                         if (model == Model::PressorX && e.detector == Detector::Opto) return "10 : 1 Opto";
+                         if (e.slope < -1.001f) return juce::String (-1.0f / (-1.0f - e.slope), 1) + " : 1";
                          return e.ratio >= 999.0f ? juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x9e : 1"))
                                                   : juce::String (e.ratio, e.ratio < 10 ? 1 : 0) + " : 1";
         case pKnee:      return juce::String (e.kneeDb, 1) + " dB";
