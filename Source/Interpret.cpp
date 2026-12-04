@@ -351,17 +351,39 @@ Eff interpret (Model m, const Values& v)
         }
 
         case Model::N3309:
-            e.detector = Detector::Rms; e.rmsMs = 2.0f;
-            e.ratio = limit ? 20.0f : clampf (e.ratio, 1.5f, 10.0f);
-            e.kneeDb = limit ? 2.0f : 6.0f;
-            e.attackMs = limit ? 0.3f : clampf (e.attackMs, 0.3f, 30.0f);
-            e.releaseMs = clampf (e.releaseMs, 100.0f, 2500.0f);
-            e.autoRelease = false;
-            e.thresholdDb = clampf (e.thresholdDb, -30.0f, 0.0f);
-            e.outputDb = clampf (e.outputDb, -12.0f, 12.0f);
-            e.sat = Sat::Diode; e.satDrive = 0.2f; e.satGrMod = 0.8f;
+        {
+            // Neve 33609 (fiche) : pont de diodes, classe A ; compresseur (contre-réaction façon 2254) puis limiteur,
+            // sidechains séparés. Compresseur : ratios 1,5/2/3/4/6:1, genou doux (ratio atteint 5 à 10 dB au-dessus
+            // du seuil), seuil -20 à +10 dBu, attaque ~3-6 ms, recovery 100/400/800/1500 ms ou Auto (100 ms / 2 s).
+            // Limiteur : seuil +4 à +15 dBu, ratio > 100:1, attaque 2 ms (lente 4 ms), recovery 50 à 800 ms.
+            // Slow attack (33609/N) : attaque plus lente et sidechain -6 dB/oct sous 100 Hz.
+            static const float r[] = { 1.5f, 2.0f, 3.0f, 4.0f, 6.0f };
+            static const float rec[] = { 100.0f, 400.0f, 800.0f, 1500.0f };
+            const bool slowAtt = v.on (pSlowAttack);
+            e.feedback = true;
+            e.detector = Detector::Rms; e.rmsMs = 1.0f;
+            e.ratio = snap (clampf (e.ratio, 1.5f, 6.0f), r, 5, true);
+            e.kneeDb = 10.0f;
+            e.attackMs = slowAtt ? 6.0f : 3.0f;
+            e.releaseMs = snap (clampf (e.releaseMs, 100.0f, 1500.0f), rec, 4, true);
+            if (e.autoRelease) { e.releaseMs = 100.0f; e.releaseSlowMs = 2000.0f; e.programMs = 800.0f; e.releaseGeometric = true; }
+            if (slowAtt) e.scHpfHz = std::max (e.scHpfHz, 100.0f);
+            e.thresholdDb = clampf (e.thresholdDb, -38.0f, -8.0f);   // -20 à +10 dBu (0 dBFS = +18 dBu)
+            e.outputDb = clampf (e.outputDb, 0.0f, 20.0f);
+            if (limit)
+            {
+                // limiteur après le compresseur : seuil +4..+15 dBu = -14..-3 dBFS, ratio > 100:1
+                const float limThr = v[pLimLevel] - 18.0f;
+                e.secondStage = true;
+                e.stage2Ratio = 100.0f;
+                e.stage2Offset = limThr - e.outputDb - e.thresholdDb;   // le gain du compresseur précède le limiteur
+                e.stage2AttackMs = slowAtt ? 4.0f : 2.0f;
+                e.stage2ReleaseMs = 200.0f;
+            }
+            e.sat = Sat::Diode; e.satDrive = 0.12f; e.satGrMod = 0.6f;
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 220.0f);
             break;
+        }
 
         case Model::ZenerX:
         {

@@ -147,3 +147,12 @@ Fiche : étage optique (2:1 fixe, attaque lente, release en deux temps façon LA
 ~110 Hz), Steel (le plus de distorsion, renfort ~40 Hz). Les anciens TUBE et ZENER DRIVE (inventés) sont remplacés par
 OPTICAL (param `optthr`, 0 = coupé) et TRANSFORMER (param `xfmr`). Threshold / Ratio / Attack / Release = étage discret.
 Mesuré : optique coupé 4:1 ; optique à 5 ~8:1 ; THD Nickel 0,02-0,04 %, Iron 0,16-0,24 %, Steel 0,3-0,7 %.
+
+### N-3309 ← Neve 33609
+Fiche : pont de diodes, classe A ; compresseur (contre-réaction 2254) puis limiteur, sidechains séparés. Compresseur :
+1,5/2/3/4/6:1, genou doux (ratio atteint 5-10 dB au-dessus du seuil), seuil -20 à +10 dBu, attaque ~3-6 ms, recovery
+100/400/800/1500 ms ou Auto (100 ms / 2 s). Limiteur : +4 à +15 dBu, > 100:1, attaque 2 ms (4 ms lente). Slow attack
+(33609/N) : attaque plus lente, sidechain -6 dB/oct sous 100 Hz.
+Interface : LIMITER (param `limit`), LIMIT LEVEL (`limlevel`), ATTACK SLOW (`slowatt`). Moteur : en contre-réaction,
+le second étage lit la sortie du premier (bug corrigé) et le make-up précède le limiteur.
+Mesuré : 4:1 atteint ~12 dB au-dessus du seuil ; Auto 96 ms / 1,4 s ; limiteur brickwall au niveau réglé ; THD < 0,08 %.

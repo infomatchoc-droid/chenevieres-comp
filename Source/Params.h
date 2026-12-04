@@ -48,6 +48,8 @@ enum P : int
     pArSelect,    // Tube-One B : Fixed, Manual, Fix/Man
     pOptThr,      // Shadow Master : seuil de l'étage optique, 0 (off) à 10
     pXfmr,        // Shadow Master : transformateur de sortie Nickel, Iron, Steel
+    pLimLevel,    // N-3309 : seuil du limiteur, +4 à +15 dBu
+    pSlowAttack,  // N-3309 : attaque lente + sidechain moins sensible au grave
     numParams
 };
 
@@ -115,6 +117,8 @@ inline const ParamSpec& spec (int p)
         { "arselect",   "Attack/Release select", Kind::Choice, 0, 2, 1, 0, "Fixed|Manual|Fix/Man", "" },
         { "optthr",     "Optical threshold", Kind::Float, 0.0f, 10.0f, 5.0f, 0, nullptr, "" },
         { "xfmr",       "Transformer",  Kind::Choice, 0, 2, 0, 0, "Nickel|Iron|Steel", "" },
+        { "limlevel",   "Limit level",  Kind::Float,  4.0f, 15.0f, 15.0f, 0, nullptr, "dBu" },
+        { "slowatt",    "Slow attack",  Kind::Bool,   0, 1, 0, 0, nullptr, "" },
     }};
     return t[(std::size_t) p];
 }

@@ -342,7 +342,9 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
             float total = e;
             if (eff.secondStage)
             {
-                const float t2 = computer (L + e, eff.thresholdDb + eff.stage2Offset, eff.stage2Ratio, 3.0f);
+                // niveau vu par le second étage : sortie du premier (en contre-réaction, L est déjà ce niveau)
+                const float L2 = eff.feedback ? gainToDb (std::abs (xi[c] * dbToGain (e))) : L + e;
+                const float t2 = computer (L2, eff.thresholdDb + eff.stage2Offset, eff.stage2Ratio, 3.0f);
                 float& e2 = env2[c];
                 e2 = t2 < e2 ? t2 + a2Att * (e2 - t2) : t2 + a2Rel * (e2 - t2);
                 total += e2;
