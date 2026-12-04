@@ -129,3 +129,14 @@ passe-haut 100 Hz ou band emphasis. Les anciens modes Clean/Classic/Brit/Tape/Nu
 RATIO > 25 = Nuke ; 10:1 = Opto ; DETECTOR OFF / HP 100 / BAND ; BRITISH MODE (ancien bouton ∞) ; DIST 2 ; DIST 3.
 La couleur suit le niveau d'entrée. Mesuré : THD 0,05 / 0,3 / 1,4 % à -20 / -8 / 0 dBFS ; Dist 2 0,3 à 3,3 % ;
 Dist 3 0,2 à 11 %.
+
+### Fair-670 ← Fairchild 670
+Fiche (bulletin technique) : time constants 0,2 ms/0,3 s ; 0,2/0,8 s ; 0,4/2 s ; 0,8/5 s ; 0,4 ms/2 s à 10 s (programme) ;
+0,2 ms/0,3, 10, 25 s (programme) ; ratio de 2:1 à 30:1 selon la limitation ; < 1 % THD à 10 dB ; 20 Hz-15 kHz.
+Moteur : courbe vari-mu généralisée (ratio local = R0 + K x dépassement), release « programme » à interpolation
+géométrique. Mesuré : ratio 1,6 -> 20:1 ; TC5 1,8 s (transitoire) / > 7 s (soutenu) ; TC6 0,27 s / très lent ; THD < 0,2 %.
+
+### Vari-Mu V ← Manley Variable Mu
+Fiche : attaque 25-70 ms ; recovery 0,2/0,4/0,6/4/8 s ; Compress 1,5:1 genou doux ; Limit de 4:1 à 20:1 au-delà de
+12 dB ; passe-haut du sidechain 100 Hz ; entrée ±8 dB. Ce modèle n'a plus de time constants (c'était faux) : ATTACK et
+RELEASE (5 crans) directs ; HP SC 100 Hz (param `hfroll`). Mesuré : 1,5:1 ; Limit 4 -> ~20:1 ; recovery conforme.

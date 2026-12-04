@@ -85,7 +85,7 @@ float Engine::staticGain (float L) const
         const float over = L - eff.thresholdDb, h = eff.kneeDb / 2;
         const float o = 0.5f * (over + std::sqrt (over * over + h * h));   // genou doux
         const float k = eff.varimuK;
-        return std::log1p (k * o) / k - o;
+        return std::log1p (k * o / eff.varimuR0) / k - o;
     }
     float g = eff.slope != 0.0f ? computerSlope (L, eff.thresholdDb, eff.slope, eff.kneeDb)
                                 : computer (L, eff.thresholdDb, eff.ratio, eff.kneeDb);
@@ -256,7 +256,7 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
             {
                 const float over = L - eff.thresholdDb, h = eff.kneeDb / 2;
                 const float o = 0.5f * (over + std::sqrt (over * over + h * h));
-                target = std::log1p (eff.varimuK * o) / eff.varimuK - o;
+                target = std::log1p (eff.varimuK * o / eff.varimuR0) / eff.varimuK - o;
             }
             else if (eff.feedback && ! ext)
             {
@@ -320,7 +320,12 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                     if (eff.autoRelease)
                     {
                         const float w = std::clamp (-slow[c] / 6.0f, 0.0f, 1.0f);
-                        a = aRel * (1 - w) + aRelSlow * w;
+                        if (eff.releaseGeometric)
+                        {
+                            const float ms = eff.releaseMs * std::pow (eff.releaseSlowMs / std::max (1.0f, eff.releaseMs), w);
+                            a = std::exp (-1.0f / (ms * 0.001f * (float) fs));
+                        }
+                        else a = aRel * (1 - w) + aRelSlow * w;
                     }
                     e = target + a * (e - target);
                 }

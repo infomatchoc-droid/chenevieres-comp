@@ -32,9 +32,8 @@ int nearestTimeConst (float releaseMs, bool autoRelease)
 
 void onModelChanged (Values& v, Model from, Model to)
 {
-    const bool tcTo = (to == Model::Fair670 || to == Model::VariMuV);
-    const bool tcFrom = (from == Model::Fair670 || from == Model::VariMuV);
-    if (tcTo && ! tcFrom)
+    // seul le Fair-670 a des time constants (le Vari-Mu V a une attaque et un recovery)
+    if (to == Model::Fair670 && from != Model::Fair670)
         v[pTimeConst] = (float) nearestTimeConst (v[pRelease], v.on (pAutoRelease));
 }
 
@@ -272,24 +271,49 @@ Eff interpret (Model m, const Values& v)
             break;
         }
         case Model::Fair670:
-        case Model::VariMuV:
         {
+            // Fairchild 670 (bulletin technique) : vari-mu à lampes ; 6 time constants (attaque / release) :
+            // 0,2 ms/0,3 s ; 0,2 ms/0,8 s ; 0,4 ms/2 s ; 0,8 ms/5 s ; 0,4 ms/2 s (transitoire) à 10 s (crêtes répétées) ;
+            // 0,2 ms/0,3 s, 10 s, 25 s (programme constamment fort) ; ratio de 2:1 à 30:1 selon la limitation ;
+            // < 1 % de distorsion à 10 dB de limitation ; 20 Hz-15 kHz.
             const auto t = timeConst (v.choice (pTimeConst));
-            e.feedback = true;
             e.detector = Detector::VariMu;
-            e.varimuK = limit ? 0.9f : (m == Model::Fair670 ? 0.3f : 0.22f);
+            e.varimuR0 = limit ? 4.0f : 2.0f;
+            e.varimuK = 1.0f;                 // ratio local 2:1 au seuil, ~22:1 à 20 dB, 30:1 à 28 dB
             e.kneeDb = 6.0f;
             e.attackMs = t.attackMs;
             e.releaseMs = t.releaseMs;
             e.releaseSlowMs = t.slowMs;
             e.autoRelease = t.program;
+            e.releaseGeometric = true;
+            e.programMs = v.choice (pTimeConst) == 6 ? 2500.0f : 800.0f;   // position 6 : 25 s seulement si ça dure
             e.inputDb = clampf (v[pInput], -20.0f, 20.0f);
             e.outputDb = clampf (e.outputDb, -20.0f, 20.0f);
             e.thresholdDb = clampf (e.thresholdDb, -30.0f, 0.0f);
-            e.sat = Sat::Tube; e.satDrive = m == Model::Fair670 ? 0.25f : 0.2f; e.satGrMod = 0.2f;
-            if (m == Model::VariMuV) e.link = v[pLink] >= 50.0f ? 1.0f : 0.0f;
-            else e.scExternal = false;
-            e.scHpfHz = clampf (e.scHpfHz, 0.0f, m == Model::Fair670 ? 400.0f : 320.0f);
+            e.sat = Sat::Tube; e.satDrive = 0.16f; e.satGrMod = 0.15f;
+            e.scExternal = false;
+            e.scHpfHz = clampf (e.scHpfHz, 0.0f, 400.0f);
+            e.outLpfHz = 18000.0f;            // bande passante 20 Hz-15 kHz ±1 dB
+            break;
+        }
+        case Model::VariMuV:
+        {
+            // Manley Variable Mu (fiche) : vari-mu à lampes ; attaque variable 25 à 70 ms ; recovery 0,2 / 0,4 / 0,6 /
+            // 4 / 8 s ; Compress 1,5:1 genou doux ; Limit de 4:1 à 20:1 au-delà de 12 dB, genou qui s'adoucit avec la
+            // limitation ; passe-haut du sidechain 100 Hz (1 pôle) ; entrée ±8 dB ; 20 Hz-25 kHz.
+            static const float rec[] = { 200.0f, 400.0f, 600.0f, 4000.0f, 8000.0f };
+            e.detector = Detector::VariMu;
+            if (limit) { e.varimuR0 = 4.0f; e.varimuK = 1.0f; e.kneeDb = 3.0f; }   // 20:1 vers 16 dB de dépassement
+            else       { e.varimuR0 = 1.5f; e.varimuK = 0.0001f; e.kneeDb = 10.0f; }
+            e.attackMs = clampf (e.attackMs, 25.0f, 70.0f);
+            e.releaseMs = snap (clampf (e.releaseMs, 200.0f, 8000.0f), rec, 5, true);
+            e.autoRelease = false;
+            e.inputDb = clampf (v[pInput], -8.0f, 8.0f);
+            e.outputDb = clampf (e.outputDb, -20.0f, 20.0f);
+            e.thresholdDb = clampf (e.thresholdDb, -30.0f, 0.0f);
+            e.sat = Sat::Tube; e.satDrive = 0.14f; e.satGrMod = 0.15f;
+            e.link = v[pLink] >= 50.0f ? 1.0f : 0.0f;
+            e.scHpfHz = v.on (pHfRolloff) ? 100.0f : 0.0f;   // HP SC
             break;
         }
         case Model::ShadowMaster:

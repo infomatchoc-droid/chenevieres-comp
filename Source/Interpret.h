@@ -22,7 +22,8 @@ struct Eff
     float thresholdDb = -18.0f;
     float ratio = 4.0f;           // >= 1 ; 1000 = infini
     float kneeDb = 6.0f;
-    float varimuK = 0.25f;        // pente progressive (Detector::VariMu)
+    float varimuK = 0.25f;        // pente progressive (Detector::VariMu) : ratio local = varimuR0 + varimuK x dépassement
+    float varimuR0 = 1.0f;        // ratio de départ de la courbe vari-mu
     // temps
     float attackMs = 10.0f;
     float releaseMs = 200.0f;
@@ -31,7 +32,8 @@ struct Eff
     float overshoot = 0.0f;       // FET « all buttons » : dépassement à l'attaque
     float ratioCreep = 0.0f;      // le ratio monte jusqu'à x (1 + ratioCreep) quand la compression dure (1176)
     float programMs = 400.0f;     // durée de compression avant de passer au release lent (« transition time »)
-    bool satPreGain = false;      // la saturation suit le signal qui entre dans l'atténuateur (FET), pas la sortie
+    bool satPreGain = false;
+    bool releaseGeometric = false; // release « programme » : interpolation géométrique rapide -> lent (vari-mu)      // la saturation suit le signal qui entre dans l'atténuateur (FET), pas la sortie
     float attackLagMs = 0.0f;
     float attackSmallMs = 0.0f;
     float slope = 0.0f;           // pente imposée au-dessus du seuil (dB/dB) ; < -1 : « Infinity+ » (dbx 160X)
@@ -80,9 +82,9 @@ inline TimeConst timeConst (int tc)
         { 0.2f,  300.0f,   300.0f, false },
         { 0.2f,  800.0f,   800.0f, false },
         { 0.4f, 2000.0f,  2000.0f, false },
-        { 0.4f, 5000.0f,  5000.0f, false },
-        { 0.4f, 2000.0f, 10000.0f, true },
-        { 0.2f,  300.0f, 25000.0f, true },
+        { 0.8f, 5000.0f,  5000.0f, false },   // bulletin technique Fairchild : 0,8 ms en position 4
+        { 0.4f, 2000.0f, 10000.0f, true },    // 2 s sur un transitoire, 10 s sur des crêtes répétées
+        { 0.2f,  300.0f, 25000.0f, true },    // 0,3 s / 10 s / 25 s pour un programme constamment fort
     };
     return t[(tc < 1 ? 1 : tc > 6 ? 6 : tc) - 1];
 }

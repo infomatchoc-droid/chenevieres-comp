@@ -262,7 +262,7 @@ void SimpleView::rebuild()
                 toggle (pDist2, "DIST 2", "ON", 56);
                 toggle (pDist3, "DIST 3", "ON", 56);
                 break;
-            case Model::Fair670: case Model::VariMuV:
+            case Model::Fair670:
             {
                 const float w = 6 * 34 + 15;
                 addCaption (rf (x, 462, w, 14), "TIME CONSTANT");
@@ -277,6 +277,11 @@ void SimpleView::rebuild()
                 knob (pInput, "INPUT");
                 break;
             }
+            case Model::VariMuV:
+                limit();
+                toggle (pHfRolloff, "HP SC", "100 Hz");
+                knob (pInput, "INPUT");
+                break;
             case Model::ShadowMaster:
                 toggle (pShadowTube, "TUBE", "ON");
                 knob (pZenerDrive, "ZENER DRIVE");
