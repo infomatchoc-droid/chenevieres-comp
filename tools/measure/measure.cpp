@@ -56,12 +56,13 @@ static void steady (Model m, const Values& v, float lvl, float& gr, float& thd)
 
 // temps : saut de +20 dB au-dessus du seuil, temps pour atteindre 63 % de la réduction finale ;
 // retour après une salve courte (50 ms) et après une salve longue (2 s) : temps pour revenir à 37 %
+static float t50s, t90s, t50l, t90l;
 static void timing (Model m, const Values& v, float base, float& att, float& relShort, float& relLong)
 {
-    auto run = [&] (double burstS, float& tAtt, float& tRel)
+    auto run = [&] (double burstS, float& tAtt, float& tRel, float& t50, float& t90)
     {
         Engine e; e.prepare (fs, 1); e.setParams (interpret (m, v));
-        const int pre = (int) (fs * 0.5), burst = (int) (fs * burstS), post = (int) (fs * 4);
+        const int pre = (int) (fs * 0.5), burst = (int) (fs * burstS), post = (int) (fs * 12);
         const int n = pre + burst + post;
         std::vector<float> y (n);
         const float lo = std::pow (10.0f, (base - 30) / 20.0f), hi = std::pow (10.0f, base / 20.0f);
@@ -78,13 +79,13 @@ static void timing (Model m, const Values& v, float base, float& att, float& rel
         tAtt = -1;
         for (int i = pre; i < pre + burst - P; i += P / 20)
             if (grAt (i) - g0 <= 0.63f * (gEnd - g0)) { tAtt = (float) ((i - pre + P) / fs * 1000); break; }
-        tRel = -1;
-        for (int i = pre + burst; i < n - P; i += P / 4)
-            if (grAt (i) - g0 >= 0.63f * (g0 - gEnd) + (gEnd - g0)) { tRel = (float) ((i - pre - burst) / fs * 1000); break; }
+        auto rec = [&] (float frac) { for (int i = pre + burst; i < n - P; i += P / 4)
+            if (grAt (i) - gEnd >= frac * (g0 - gEnd)) return (float) ((i - pre - burst) / fs * 1000); return -1.0f; };
+        tRel = rec (0.63f); t50 = rec (0.5f); t90 = rec (0.9f);
     };
     float dummy;
-    run (0.05, att, relShort);
-    run (2.0, dummy, relLong);
+    run (0.05, att, relShort, t50s, t90s);
+    run (2.0, dummy, relLong, t50l, t90l);
 }
 
 int main (int argc, char** argv)
@@ -106,4 +107,5 @@ int main (int argc, char** argv)
     }
     float att, rs, rl; timing (m, v, -6.0f, att, rs, rl);
     std::printf ("  attaque (63 %%) %.2f ms   retour après 50 ms : %.0f ms   après 2 s : %.0f ms\n", att, rs, rl);
+    std::printf ("  retour 50 %% / 90 %% : après 50 ms %.0f / %.0f ms   après 2 s %.0f / %.0f ms\n", t50s, t90s, t50l, t90l);
 }

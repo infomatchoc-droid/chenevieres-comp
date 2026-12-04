@@ -49,11 +49,11 @@ void Engine::reset()
 {
     for (int c = 0; c < 2; ++c)
     {
-        rms[c] = env[c] = env2[c] = slow[c] = memory[c] = yPrev[c] = tHold[c] = 0;
+        rms[c] = env[c] = env2[c] = slow[c] = memory[c] = yPrev[c] = tHold[c] = optF[c] = optS[c] = 0;
         gateEnv[c] = deEnv[c] = dcX[c] = dcY[c] = over[c] = 0;
         grPeak[c] = 0;
     }
-    for (auto* q : { &scHpf, &scTilt, &scTilt2, &outLpf, &deEssBp, &deEssHp, &airShelf, &scFilt }) q->reset();
+    for (auto* q : { &scHpf, &scTilt, &scTilt2, &outLpf, &deEssBp, &deEssHp, &airShelf, &scFilt, &scEmph }) q->reset();
     curInGain = inGain; curOutGain = outGain * makeup; curMix = eff.mix;
     curTrimIn = trimIn; curTrimOut = trimOut;
     limGain = 1.0f; limGrPeak = 0.0f;
@@ -63,6 +63,15 @@ float Engine::computer (float L, float T, float R, float W) const
 {
     const float over = L - T;
     const float s = R >= 999.0f ? -1.0f : (1.0f / std::max (R, 1.0f) - 1.0f);
+    if (W <= 0.01f) return over > 0 ? s * over : 0.0f;
+    if (2 * over < -W) return 0.0f;
+    if (2 * std::abs (over) <= W) return s * (over + W / 2) * (over + W / 2) / (2 * W);
+    return s * over;
+}
+
+float Engine::computerSlope (float L, float T, float s, float W) const
+{
+    const float over = L - T;
     if (W <= 0.01f) return over > 0 ? s * over : 0.0f;
     if (2 * over < -W) return 0.0f;
     if (2 * std::abs (over) <= W) return s * (over + W / 2) * (over + W / 2) / (2 * W);
@@ -103,6 +112,10 @@ void Engine::update()
     aRms = rmsMs > 0 ? coefMs (fs, rmsMs) : 0.0f;
     aSlowAvg = coefMs (fs, eff.programMs);
     aMem = coefMs (fs, 2500.0f);
+    aMemDown = coefMs (fs, 8000.0f);
+    // lent optique : de 10 % (compression brève) à 100 % de releaseSlowMs (longue et forte), jamais plus vite que le rapide
+    optTau0 = 0.001f * std::max (eff.releaseMs, 0.1f * eff.releaseSlowMs);
+    optTau1 = 0.001f * std::max (eff.releaseMs, eff.releaseSlowMs);
     a2Att = coefMs (fs, eff.stage2AttackMs);
     a2Rel = coefMs (fs, eff.stage2ReleaseMs);
     aGateA = coefMs (fs, 1.0f); aGateR = coefMs (fs, 80.0f);
@@ -125,6 +138,8 @@ void Engine::update()
     useAir = eff.airDb > 0.05f;
     if (useAir) airShelf.setHighShelf (fs, 10000.0, eff.airDb);
 
+    useEmph = eff.scEmphDb > 0.05f;
+    if (useEmph) scEmph.setHighShelf (fs, 2100.0, eff.scEmphDb);   // pré-accentuation FM 75 µs
     useScFilt = eff.scFilt > 0;
     if (eff.scFilt == 1) scFilt.setHighPass (fs, eff.scFreqHz, 0.707);
     else if (eff.scFilt == 2) scFilt.setLowPass (fs, eff.scFreqHz, 0.707);
@@ -215,6 +230,7 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
             float s = ext ? sc[std::min (c, numScCh - 1)][i] : (eff.feedback ? yPrev[c] : xi[c]);
             if (useScHpf) s = scHpf.process (s, c);
             if (useScFilt) s = scFilt.process (s, c);
+            if (useEmph) s = scEmph.process (s, c);
             listen[c] = s;
             if (useTilt) s = scTilt2.process (scTilt.process (s, c), c);
             if (aRms > 0)
@@ -240,6 +256,13 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                 const float o = 0.5f * (over + std::sqrt (over * over + h * h));
                 target = std::log1p (eff.varimuK * o) / eff.varimuK - o;
             }
+            else if (eff.feedback && ! ext)
+            {
+                // contre-réaction : le détecteur voit la sortie. Pente sur la sortie = 1 - R pour obtenir R:1 en entrée
+                const float sEff = eff.ratio >= 999.0f ? -1.0f : 1.0f / std::max (eff.ratio, 1.0f) - 1.0f;
+                const float sFb = sEff / (1.0f + std::max (sEff, -0.98f));
+                target = computerSlope (L, eff.thresholdDb, sFb, eff.kneeDb);
+            }
             else target = computer (L, eff.thresholdDb, eff.ratio, eff.kneeDb);
             if (eff.overshoot > 0) target *= (1.0f + eff.overshoot);
 
@@ -255,7 +278,22 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                 const float rr = eff.ratio * (1.0f + eff.ratioCreep * std::clamp (-slow[c] / 6.0f, 0.0f, 1.0f));
                 target *= (1.0f - 1.0f / rr) / (1.0f - 1.0f / eff.ratio);
             }
-            if (target < e)
+            if (optoLike)
+            {
+                // cellule optique (T4) : deux composantes. La moitié rapide relâche en releaseMs ; la moitié lente
+                // relâche d'autant plus lentement que la compression a été longue et forte (mémoire de la cellule).
+                const float depth = std::min (1.0f, -e / 10.0f);
+                // la cellule se « charge » en 2,5 s et oublie en 8 s
+                memory[c] = depth + (depth > memory[c] ? aMem : aMemDown) * (memory[c] - depth);
+                const float tauS = optTau0 * std::pow (optTau1 / optTau0, memory[c]);   // interpolation géométrique
+                const float aS = std::exp (-1.0f / (tauS * (float) fs));
+                float& f = optF[c];
+                float& sl = optS[c];
+                f = target + (target < f ? aAtt : aRel) * (f - target);
+                sl = target + (target < sl ? aAtt : aS) * (sl - target);
+                e = 0.5f * (f + sl);
+            }
+            else if (target < e)
             {
                 // au repos, un transitoire est saisi avec retard (attackLagMs), puis l'attaque normale reprend
                 const float a = (eff.attackLagMs > 0 && e > -1.0f) ? aAttLag : aAtt;
@@ -264,15 +302,7 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
             else
             {
                 float a = aRel;
-                if (optoLike)
-                {
-                    // cellule optique : relâchement rapide puis lent, mémoire des fortes compressions
-                    memory[c] = std::min (1.0f, -e / 10.0f) + aMem * (memory[c] - std::min (1.0f, -e / 10.0f));
-                    const float w = std::clamp (0.35f + 0.65f * memory[c], 0.0f, 1.0f);
-                    const float fastPart = (e - target) > 0.5f * std::abs (target) + 1.0f ? 1.0f : 0.0f;
-                    a = fastPart > 0 ? aRel : (aRel * (1 - w) + aRelSlow * w);
-                }
-                else if (eff.autoRelease)
+                if (eff.autoRelease)
                 {
                     const float w = std::clamp (-slow[c] / 6.0f, 0.0f, 1.0f);
                     a = aRel * (1 - w) + aRelSlow * w;

@@ -44,6 +44,7 @@ enum P : int
     pScFilt,      // filtre du sidechain : off, HP, LP, BP
     pScFreq,      // fréquence du filtre du sidechain
     pScListen,    // écoute du sidechain
+    pEmphasis,    // Opto-2A (R37), Opto-3A : accentuation des aigus du sidechain, 0..100 %
     numParams
 };
 
@@ -107,6 +108,7 @@ inline const ParamSpec& spec (int p)
         { "scfilt",     "Sidechain filter", Kind::Choice, 0, 3, 0, 0, "Off|HP|LP|BP", "" },
         { "scfreq",     "Sidechain freq", Kind::Float, 20.0f, 20000.0f, 1000.0f, 1000.0f, nullptr, "Hz" },
         { "sclisten",   "Sidechain listen", Kind::Bool, 0, 1, 0, 0, nullptr, "" },
+        { "emphasis",   "HF emphasis",  Kind::Float,  0.0f, 100.0f, 0.0f, 0, nullptr, "%" },
     }};
     return t[(std::size_t) p];
 }

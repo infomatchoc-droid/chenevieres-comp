@@ -135,6 +135,14 @@ int main()
         CHECK (r4.grDb < -1.5f && r20.grDb > -0.5f, "FET-76 seuil/ratio : 4:1 %.2f dB, 20:1 %.2f dB", r4.grDb, r20.grDb);
     }
 
+    // 10) Opto-2A (fiche LA-2A) : ~3:1 en contre-réaction, réduction franche à -20 dB au-dessus du seuil
+    {
+        Values v; v[pThreshold] = -30;
+        const auto a = run (Model::Opto2A, v, -10.0f), b = run (Model::Opto2A, v, -2.0f);
+        const float slope = 8.0f / std::max (0.01f, (b.outDb - a.outDb));
+        CHECK (slope > 2.3f && slope < 3.8f, "Opto-2A ratio %.2f:1 (attendu ~3:1)", slope);
+    }
+
     if (failures == 0) std::printf ("Tous les tests passent.\n");
     return failures == 0 ? 0 : 1;
 }

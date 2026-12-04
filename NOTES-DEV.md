@@ -80,3 +80,13 @@ Mesuré : décalage de seuil -7 / -2 / -1 / 0 dB ; 4:1 qui glisse vers 5:1 en co
 transitoire = réglage (52 / 310 / 1138 ms pour 50 / 300 / 1100), 2 à 2,4 fois plus lent après une compression soutenue ;
 THD 0,05-0,2 % entre 8 et 15 dB de réduction ; All buttons : seuil -3 dB, courbe qui recule légèrement, 0,3 % à 10 dB
 et plusieurs % au-delà de 18 dB de réduction.
+
+### Opto-2A ← Teletronix LA-2A
+Fiche : attaque moyenne 10 ms ; release 60 ms pour 50 %, puis 1 à 15 s pour le reste selon l'historique (plus rapide
+après une compression brève) ; Compress ~3:1, Limit ~12:1 à ∞, ratios non linéaires ; jusqu'à 40 dB de réduction ;
+< 0,35 % de distorsion ; R37 : accentuation des aigus du sidechain (pré-accentuation FM 75 µs).
+Moteur : la contre-réaction convertit enfin le ratio (pente 1 - R sur la sortie), sinon 3:1 donnait 1,7:1 ; cellule
+optique à deux composantes (moitié rapide = releaseMs, moitié lente de 10 à 100 % de releaseSlowMs selon une mémoire
+qui se charge en 2,5 s et oublie en 8 s, interpolation géométrique).
+Mesuré : 3:1 atteint au-dessus du genou (14 dB), Limit ~11:1 ; attaque ~8 ms ; retour 50 % en 70-90 ms, 90 % en 0,6 s
+après une compression brève et 1,7 s après 2 s à -18 dB ; THD 0,1 à 0,37 %. EMPHASIS (R37) : plateau +15 dB à 2,1 kHz.

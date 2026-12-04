@@ -40,6 +40,7 @@ struct Eff
     float mix = 1.0f;
     // sidechain
     float scHpfHz = 0.0f;
+    float scEmphDb = 0.0f;        // accentuation des aigus dans le sidechain (LA-2A R37, LA-3A HF)
     int punch = 0;                // filtre de pente du sidechain (A-2500)
     float link = 1.0f;
     bool scExternal = false;

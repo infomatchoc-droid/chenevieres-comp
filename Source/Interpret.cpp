@@ -109,16 +109,31 @@ Eff interpret (Model m, const Values& v)
             const bool la3 = (m == Model::Opto3A);
             e.feedback = true;
             e.detector = Detector::Opto;
-            e.ratio = limit ? 12.0f : 3.0f;
-            e.kneeDb = limit ? 6.0f : 12.0f;
-            e.attackMs = la3 ? 5.0f : 10.0f;
-            e.releaseMs = la3 ? 40.0f : 60.0f;
-            e.releaseSlowMs = la3 ? 1200.0f : 3000.0f;
+            e.scEmphDb = v[pEmphasis] / 100.0f * 15.0f;
+            if (! la3)
+            {
+                // Teletronix LA-2A (fiche) : attaque moyenne 10 ms ; release 60 ms pour 50 %, puis 1 à 15 s pour le
+                // reste selon l'historique ; Compress ~3:1, Limit ~12:1 à l'infini (ratios non linéaires) ;
+                // jusqu'à 40 dB de réduction ; < 0,35 % de distorsion ; R37 : accentuation des aigus du sidechain.
+                e.ratio = limit ? 12.0f : 3.0f;
+                e.kneeDb = limit ? 5.0f : 14.0f;
+                e.attackMs = 16.0f;         // ~10 ms mesurés en contre-réaction
+                e.releaseMs = 30.0f;        // moitié rapide : ~50 % de retour en 60 ms
+                e.releaseSlowMs = 3000.0f;  // moitié lente : 0,3 s (compression brève) à 3 s (longue et forte)
+                e.sat = Sat::Tube; e.satDrive = 0.26f;
+            }
+            else
+            {
+                e.ratio = limit ? 12.0f : 3.0f;
+                e.kneeDb = limit ? 6.0f : 12.0f;
+                e.attackMs = 5.0f;
+                e.releaseMs = 40.0f;
+                e.releaseSlowMs = 1200.0f;
+                e.sat = Sat::Transformer; e.satDrive = 0.15f;
+                if (v.on (pHfRolloff)) e.outLpfHz = 12000.0f;
+            }
             e.autoRelease = true;
-            e.sat = la3 ? Sat::Transformer : Sat::Tube;
-            e.satDrive = la3 ? 0.15f : 0.2f;
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 200.0f);
-            if (la3 && v.on (pHfRolloff)) e.outLpfHz = 12000.0f;
             break;
         }
         case Model::TubeOneB:

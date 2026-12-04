@@ -46,6 +46,7 @@ public:
 
 private:
     void update();
+    float computerSlope (float L, float T, float s, float W) const;
     float computer (float levelDb, float thr, float ratio, float knee) const;
     float saturate (float x, float grDb, int c);
 
@@ -54,7 +55,10 @@ private:
     double fs = 48000.0;
     int maxCh = 2;
 
-    Biquad scHpf, scTilt, scTilt2, outLpf, deEssBp, deEssHp, airShelf, scFilt;
+    Biquad scHpf, scTilt, scTilt2, outLpf, deEssBp, deEssHp, airShelf, scFilt, scEmph;
+    bool useEmph = false;
+    float optTau0 = 0.3f, optTau1 = 3.0f, aMemDown = 0;   // secondes
+    float optF[2] {}, optS[2] {};   // cellule optique : composantes rapide et lente
     bool useScFilt = false;
     bool useScHpf = false, useTilt = false, useLpf = false, useAir = false;
 

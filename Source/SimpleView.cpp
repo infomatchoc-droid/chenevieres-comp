@@ -247,8 +247,8 @@ void SimpleView::rebuild()
         switch (model)
         {
             case Model::FET76:   toggle (pFetAll, "ALL BUTTONS", "ON"); break;
-            case Model::Opto2A:  limit(); break;
-            case Model::Opto3A:  limit(); toggle (pHfRolloff, "HF ROLLOFF", "ON"); break;
+            case Model::Opto2A:  limit(); knob (pEmphasis, "EMPHASIS (R37)"); break;
+            case Model::Opto3A:  limit(); toggle (pHfRolloff, "HF ROLLOFF", "ON"); knob (pEmphasis, "HF EMPHASIS"); break;
             case Model::A2500:
                 buttons (pPunch, "PUNCH", { "OFF", "LOW", "MED", "HIGH" }, { 0, 1, 2, 3 });
                 buttons (pFeedback, "TYPE", { "FEED FWD", "FEED BACK" }, { 0, 1 }, 78);
@@ -344,7 +344,7 @@ juce::String SimpleView::valueText (int p) const
         case pScHpf:     return v[p] < 10.0f ? juce::String ("Off") : fmtHz (v[p]);
         case pDeEssFreq: return fmtHz (v[p]);
         case pMix:       return juce::String (juce::roundToInt (v[p])) + " %";
-        case pLink: case pAir: return juce::String (juce::roundToInt (v[p])) + " %";
+        case pLink: case pAir: case pEmphasis: return juce::String (juce::roundToInt (v[p])) + " %";
         case pGate:      return v[p] <= -79.5f ? juce::String ("Off") : fmtDb (v[p], false);
         case pZenerDrive: case pThd: return juce::String (v[p], 1);
         default:         return fmtDb (v[p]);
