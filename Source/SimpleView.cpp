@@ -253,8 +253,8 @@ void SimpleView::rebuild()
                 buttons (pArSelect, "ATTACK / RELEASE", { "FIXED", "MANUAL", "FIX / MAN" }, { 0, 1, 2 }, 70);
                 break;
             case Model::A2500:
-                buttons (pPunch, "PUNCH", { "OFF", "LOW", "MED", "HIGH" }, { 0, 1, 2, 3 });
-                buttons (pFeedback, "TYPE", { "FEED FWD", "FEED BACK" }, { 0, 1 }, 78);
+                buttons (pPunch, "THRUST", { "NORM", "MED", "LOUD" }, { 0, 2, 3 });
+                buttons (pFeedback, "TYPE", { "NEW", "OLD" }, { 0, 1 });
                 break;
             case Model::PressorX:
                 buttons (pPressorMode, "MODE", { "CLEAN", "CLASSIC", "BRIT", "TAPE", "NUKE" }, { 0, 1, 2, 3, 4 }, 54);

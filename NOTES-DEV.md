@@ -108,3 +108,9 @@ Fiche : VCA ; ratios 2, 4, 10:1 ; attaque 0,1/0,3/1/3/10/30 ms ; release 0,1/0,3
 programme) ; seuil -15 à +15 dB ; make-up -5 à +15 dB ; genou qui se déplace avec le ratio (ratio bas = seuil plus bas).
 Les décalages de seuil par ratio (-4 / -2 / 0 dB) sont estimés : la fiche ne les chiffre pas.
 Mesuré : 4:1 net ; Auto 50 % en 78 ms (brève) / 0,73 s (longue) ; THD 0,02 à 0,05 %.
+
+### A-2500 ← API 2500
+Fiche : VCA, RMS ; seuil -20 à +10 dBu ; attaque 30 µs/100 µs/300 µs/1/3/10/30 ms ; ratios 1,5/2/3/4/6/10/inf ; release
+variable ; genou Hard/Med/Soft ; New (direct) / Old (contre-réaction) ; Thrust Norm/Med/Loud ; link IND/50/100 %.
+Interface : THRUST (NORM / MED / LOUD), TYPE (NEW / OLD). Mesuré : 4:1 en New et en Old (genou plus doux en Old) ;
+THD 0,1 à 0,19 %.

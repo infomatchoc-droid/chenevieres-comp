@@ -190,18 +190,23 @@ Eff interpret (Model m, const Values& v)
         }
         case Model::A2500:
         {
+            // API 2500 (fiche) : VCA, détecteur RMS ; seuil -20 à +10 dBu ; attaque 30 µs/100 µs/300 µs/1/3/10/30 ms ;
+            // ratios 1,5/2/3/4/6/10/inf ; release variable 50 ms à 3 s ; genou Hard/Med/Soft ; type New (direct)
+            // ou Old (contre-réaction) ; Thrust Norm/Med/Loud (filtre du sidechain) ; link IND/50 %/100 %.
             static const float k[] = { 0.0f, 6.0f, 12.0f };
             static const float l[] = { 0.0f, 50.0f, 100.0f };
+            static const float r[] = { 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 10.0f, 1000.0f };
+            static const float a[] = { 0.03f, 0.1f, 0.3f, 1.0f, 3.0f, 10.0f, 30.0f };
             e.feedback = v.on (pFeedback);
             e.detector = Detector::Rms; e.rmsMs = 0.5f;
             e.kneeDb = snap (e.kneeDb, k, 3, false);
-            e.ratio = clampf (e.ratio, 1.5f, 10.0f);
-            e.attackMs = clampf (e.attackMs, 0.03f, 30.0f);
+            e.ratio = e.ratio > 20.0f ? 1000.0f : snap (e.ratio, r, 6, true);
+            e.attackMs = snap (e.attackMs, a, 7, true);
             e.releaseMs = clampf (e.releaseMs, 50.0f, 3000.0f);
             if (e.autoRelease) { e.releaseMs = 80.0f; e.releaseSlowMs = 1500.0f; }
             e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f);
             e.outputDb = clampf (e.outputDb, -20.0f, 20.0f);
-            e.punch = v.choice (pPunch);
+            e.punch = v.choice (pPunch);   // Thrust : 0 Norm, 2 Med, 3 Loud
             e.link = snap (v[pLink], l, 3, false) / 100.0f;
             e.sat = Sat::Transformer; e.satDrive = 0.2f;
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 250.0f);
