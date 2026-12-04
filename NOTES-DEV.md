@@ -177,3 +177,9 @@ Ratio jusqu'à 50:1 ; seuil -60 à 0 dB ; ARC (bouton Auto release) ou manuel ; 
 3 dB de réduction) / Opto (plus lent) ; Character Warm (harmoniques qui montent avec la réduction) / Smooth.
 COMPRESS/LIMIT (inexistant sur l'original) remplacé par BEHAVIOR (`behavior`) et CHARACTER (`character`).
 Mesuré : retour 90 % Electro 0,6 s / Opto 0,9 s (release 300 ms) ; Warm THD 0,02-0,2 %, Smooth 0.
+
+### RC-Vox ← Waves Renaissance Vox (manuel)
+Trois commandes : COMPRESSION (Threshold, 0 à -36 : seuil + ratio qui grandit de 1,5:1 à 6:1, genou doux, make-up
+automatique), GATE (expandeur 1:2 doux, 20 dB max), GAIN (plafond : limiteur de sortie Clip-Guard à -0,1 dBFS).
+Temps automatiques (ARC). Les modes VOX/CLEAN/SMOOTH/PUNCH (inventés) sont retirés ; de-esser et Air gardés comme
+bonus Chènevières (absents de l'original, désactivés par défaut).

@@ -63,6 +63,8 @@ struct Eff
     float stage2Ratio = 4.0f, stage2Offset = 0.0f, stage2AttackMs = 1.0f, stage2ReleaseMs = 100.0f;
     // RC-Vox
     float gateDb = -80.0f;
+    float gateSlope = 3.0f, gateRangeDb = 60.0f;   // pente sous le seuil (dB/dB) et réduction maximale
+    bool clipGuard = false;       // limiteur de sortie toujours actif (RC-Vox : Gain = plafond)
     bool deEss = false;
     float deEssHz = 6000.0f;
     float airDb = 0.0f;

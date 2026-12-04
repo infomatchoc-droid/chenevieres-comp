@@ -478,23 +478,27 @@ Eff interpret (Model m, const Values& v)
             break;
 
         case Model::RCVox:
+        {
+            // Waves Renaissance Vox (manuel) : trois commandes. COMPRESSION (0 à -36) réunit seuil et ratio, genou
+            // doux, make-up automatique ; GATE : expandeur vers le bas très doux ; GAIN : plafond de sortie
+            // (limiteur Clip-Guard). Temps automatiques (ARC). De-esser et Air : bonus Chènevières (absents de l'original).
+            const float comp = clampf (e.thresholdDb, -36.0f, 0.0f);
+            e.thresholdDb = comp;
+            e.ratio = 1.5f + (-comp / 36.0f) * 4.5f;     // le ratio grandit avec la compression (1,5:1 -> 6:1)
+            e.kneeDb = 12.0f;
             e.detector = Detector::Rms; e.rmsMs = 5.0f;
-            e.ratio = clampf (e.ratio, 1.0f, 20.0f);
-            e.attackMs = clampf (e.attackMs, 0.1f, 100.0f);
-            e.releaseMs = clampf (e.releaseMs, 10.0f, 1000.0f);
-            switch (v.choice (pVoxMode))
-            {
-                case 0: e.detector = Detector::Opto; e.autoRelease = true; e.releaseSlowMs = 800.0f; break; // vox
-                case 2: e.kneeDb = std::max (e.kneeDb, 12.0f); e.autoRelease = true; e.releaseSlowMs = 1500.0f; break; // smooth
-                case 3: e.attackMs = std::max (e.attackMs, 15.0f); break; // punch
-                default: e.autoRelease = false; break;                    // clean
-            }
+            e.attackMs = 3.0f;
+            e.releaseMs = 80.0f; e.releaseSlowMs = 600.0f; e.autoRelease = true; e.releaseGeometric = true;
+            e.autoGain = true;
+            e.clipGuard = true;
             e.gateDb = v[pGate];
+            e.gateSlope = 1.0f; e.gateRangeDb = 20.0f;   // expansion 1:2, douce
             e.deEss = v.on (pDeEss);
             e.deEssHz = v[pDeEssFreq];
             e.airDb = v[pAir] / 100.0f * 6.0f;
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 200.0f);
             break;
+        }
 
         default: break;
     }
@@ -508,12 +512,12 @@ Eff interpret (Model m, const Values& v)
     // LINK réglable seulement sur A-2500, Bus-Comp G, DB-160X, Pressor-X, Vari-Mu V
 
     // Réglages communs du tiroir : jamais modifiés par le modèle
-    e.autoGain = v.on (pAutoGain);   // Auto Gain : global, comme dans Logic
+    e.autoGain = v.on (pAutoGain) || (e.autoGain && m == Model::RCVox);   // Auto Gain : global, comme dans Logic
     e.trimInDb = v[pTrimIn];
     e.trimOutDb = v[pTrimOut];
     e.dist = v.choice (pDist);
-    e.limiter = v.on (pLimOn);
-    e.limCeilDb = v[pLimCeil];
+    e.limiter = v.on (pLimOn) || e.clipGuard;
+    e.limCeilDb = v.on (pLimOn) ? v[pLimCeil] : -0.1f;
     e.scFilt = v.choice (pScFilt);
     e.scFreqHz = v[pScFreq];
     e.scListen = v.on (pScListen);

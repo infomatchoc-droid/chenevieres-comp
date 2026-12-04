@@ -307,7 +307,6 @@ void SimpleView::rebuild()
                 knob (pInput, "INPUT");
                 break;
             case Model::RCVox:
-                buttons (pVoxMode, "MODE", { "VOX", "CLEAN", "SMOOTH", "PUNCH" }, { 0, 1, 2, 3 });
                 knob (pGate, "GATE");
                 toggle (pDeEss, "DE-ESSER", "ON");
                 knob (pDeEssFreq, "FREQ");

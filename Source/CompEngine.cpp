@@ -376,7 +376,7 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
             if (useAir) y = airShelf.process (y, c);
             if (eff.gateDb > -79.5f)
             {
-                const float gl = L < eff.gateDb ? std::max (-60.0f, (L - eff.gateDb) * 3.0f) : 0.0f;
+                const float gl = L < eff.gateDb ? std::max (-eff.gateRangeDb, (L - eff.gateDb) * eff.gateSlope) : 0.0f;
                 gateEnv[c] = gl < gateEnv[c] ? gl + aGateA * (gateEnv[c] - gl) : gl + aGateR * (gateEnv[c] - gl);
                 y *= dbToGain (gateEnv[c]);
             }
