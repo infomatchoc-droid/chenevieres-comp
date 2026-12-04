@@ -102,3 +102,9 @@ Fiche : optique, lampes push-pull ; seuil off à -40 dBu ; ratio 2:1 à 10:1 ; a
 sélecteur Fixed (1 ms / 50 ms), Manual, Fix/Man (release rapide fixe + lent manuel = release adaptatif).
 Nouveau réglage ATTACK / RELEASE (param `arselect`). Mesuré : Fixed 50 % en 61 ms ; Manual (1 s) 63 % en ~1 s ;
 Fix/Man 90 % en 0,22 s (brève) à 0,6 s (longue) ; 4:1 ; THD 0,1 à 0,2 %.
+
+### Bus-Comp G ← SSL série G (compresseur de bus)
+Fiche : VCA ; ratios 2, 4, 10:1 ; attaque 0,1/0,3/1/3/10/30 ms ; release 0,1/0,3/0,6/1,2 s ou Auto (plusieurs étages,
+programme) ; seuil -15 à +15 dB ; make-up -5 à +15 dB ; genou qui se déplace avec le ratio (ratio bas = seuil plus bas).
+Les décalages de seuil par ratio (-4 / -2 / 0 dB) sont estimés : la fiche ne les chiffre pas.
+Mesuré : 4:1 net ; Auto 50 % en 78 ms (brève) / 0,73 s (longue) ; THD 0,02 à 0,05 %.

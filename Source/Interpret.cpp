@@ -165,20 +165,26 @@ Eff interpret (Model m, const Values& v)
 
         case Model::BusCompG:
         {
-            static const float r[] = { 2, 3, 4, 6, 10 };
+            // SSL série G, compresseur de bus (fiche) : VCA ; ratios 2, 4, 10:1 ; attaque 0,1/0,3/1/3/10/30 ms ;
+            // release 0,1/0,3/0,6/1,2 s ou Auto (plusieurs étages, dépendant du programme) ; seuil -15 à +15 dB ;
+            // make-up -5 à +15 dB ; le genou se déplace avec le ratio : un ratio plus bas abaisse le seuil effectif.
+            static const float r[] = { 2, 4, 10 };
+            static const float thrOfs[] = { -4.0f, -2.0f, 0.0f };   // valeurs estimées (la fiche ne les chiffre pas)
+            static const float knee[] = { 6.0f, 4.0f, 2.0f };
             e.detector = Detector::Rms; e.rmsMs = 1.0f;
-            e.ratio = snap (e.ratio, r, 5, true);
+            e.ratio = snap (e.ratio, r, 3, true);
+            const int ri = e.ratio <= 2.0f ? 0 : e.ratio <= 4.0f ? 1 : 2;
             static const float a[] = { 0.1f, 0.3f, 1.0f, 3.0f, 10.0f, 30.0f };
             e.attackMs = snap (e.attackMs, a, 6, true);
             static const float rel[] = { 100.0f, 300.0f, 600.0f, 1200.0f };
             e.releaseMs = snap (e.releaseMs, rel, 4, true);
-            if (e.autoRelease) { e.releaseMs = 100.0f; e.releaseSlowMs = 1500.0f; }
-            e.kneeDb = 2.0f;
+            if (e.autoRelease) { e.releaseMs = 100.0f; e.releaseSlowMs = 1200.0f; e.programMs = 600.0f; }
+            e.kneeDb = knee[ri];
             e.autoGain = v.on (pAutoGain);
             e.link = v[pLink] >= 50.0f ? 1.0f : 0.0f;
-            e.outputDb = clampf (e.outputDb, -9.0f, 12.0f);
-            e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f);
-            e.sat = Sat::Console; e.satDrive = 0.15f;
+            e.outputDb = clampf (e.outputDb, -5.0f, 15.0f);
+            e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f) + thrOfs[ri];
+            e.sat = Sat::Console; e.satDrive = 0.08f;
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 400.0f);
             break;
         }
