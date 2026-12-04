@@ -90,3 +90,9 @@ optique à deux composantes (moitié rapide = releaseMs, moitié lente de 10 à 
 qui se charge en 2,5 s et oublie en 8 s, interpolation géométrique).
 Mesuré : 3:1 atteint au-dessus du genou (14 dB), Limit ~11:1 ; attaque ~8 ms ; retour 50 % en 70-90 ms, 90 % en 0,6 s
 après une compression brève et 1,7 s après 2 s à -18 dB ; THD 0,1 à 0,37 %. EMPHASIS (R37) : plateau +15 dB à 2,1 kHz.
+
+### Opto-3A ← Teletronix / UREI LA-3A
+Fiche : cellule T4B en contre-réaction, électronique à transistors ; attaque 1,5 ms ou moins, plus lente sur les petits
+transitoires ; release 60 ms pour 50 % puis 0,5 à 5 s selon la durée ; Limit : ratio qui approche 50:1 ; < 0,3 % THD.
+Mesuré : Compress 3,5:1 au-dessus du genou, Limit ~20:1 et plus ; attaque ~1,8 ms ; retour 50 % en 58-77 ms, 90 % en
+0,34 s (brève) à 1 s (longue) ; THD 0,05 à 0,15 %.

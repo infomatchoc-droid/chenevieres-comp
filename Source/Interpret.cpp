@@ -124,12 +124,17 @@ Eff interpret (Model m, const Values& v)
             }
             else
             {
-                e.ratio = limit ? 12.0f : 3.0f;
-                e.kneeDb = limit ? 6.0f : 12.0f;
-                e.attackMs = 5.0f;
-                e.releaseMs = 40.0f;
-                e.releaseSlowMs = 1200.0f;
-                e.sat = Sat::Transformer; e.satDrive = 0.15f;
+                // Teletronix / UREI LA-3A (fiche) : même cellule optique T4B en contre-réaction, électronique à
+                // transistors ; attaque 1,5 ms ou moins (plus lente sur les petits transitoires) ; release 60 ms pour
+                // 50 % puis 0,5 à 5 s selon la durée de compression ; Limit : ratio qui approche 50:1 ;
+                // < 0,3 % de distorsion ; genou doux, seuil fixe.
+                e.ratio = limit ? 40.0f : 3.5f;
+                e.kneeDb = limit ? 4.0f : 12.0f;
+                e.attackMs = 1.5f;
+                e.attackSmallMs = 6.0f;
+                e.releaseMs = 30.0f;
+                e.releaseSlowMs = 1700.0f;   // retour complet en 0,5 à 5 s
+                e.sat = Sat::Transformer; e.satDrive = 0.4f;
                 if (v.on (pHfRolloff)) e.outLpfHz = 12000.0f;
             }
             e.autoRelease = true;

@@ -32,7 +32,8 @@ struct Eff
     float ratioCreep = 0.0f;      // le ratio monte jusqu'à x (1 + ratioCreep) quand la compression dure (1176)
     float programMs = 400.0f;     // durée de compression avant de passer au release lent (« transition time »)
     bool satPreGain = false;      // la saturation suit le signal qui entre dans l'atténuateur (FET), pas la sortie
-    float attackLagMs = 0.0f;     // attaque retardée sur un transitoire qui arrive au repos (1176 all buttons)
+    float attackLagMs = 0.0f;
+    float attackSmallMs = 0.0f;   // optique : attaque plus lente pour les petits dépassements (< 3 dB), LA-3A     // attaque retardée sur un transitoire qui arrive au repos (1176 all buttons)
     // gains
     float inputDb = 0.0f;
     float outputDb = 0.0f;

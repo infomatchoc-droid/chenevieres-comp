@@ -103,6 +103,7 @@ void Engine::update()
     dirty = false;
     aAtt = coefMs (fs, eff.attackMs);
     aHold = coefMs (fs, 20.0f);
+    aAttSmall = coefMs (fs, std::max (eff.attackMs, eff.attackSmallMs));
     aAttLag = coefMs (fs, std::max (eff.attackMs, eff.attackLagMs));
     aRel = coefMs (fs, eff.releaseMs);
     aRelSlow = coefMs (fs, eff.releaseSlowMs);
@@ -289,8 +290,9 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                 const float aS = std::exp (-1.0f / (tauS * (float) fs));
                 float& f = optF[c];
                 float& sl = optS[c];
-                f = target + (target < f ? aAtt : aRel) * (f - target);
-                sl = target + (target < sl ? aAtt : aS) * (sl - target);
+                const float aA = (eff.attackSmallMs > 0 && e - target < 3.0f) ? aAttSmall : aAtt;
+                f = target + (target < f ? aA : aRel) * (f - target);
+                sl = target + (target < sl ? aA : aS) * (sl - target);
                 e = 0.5f * (f + sl);
             }
             else if (target < e)
