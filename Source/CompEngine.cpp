@@ -87,7 +87,8 @@ float Engine::staticGain (float L) const
         const float k = eff.varimuK;
         return std::log1p (k * o) / k - o;
     }
-    float g = computer (L, eff.thresholdDb, eff.ratio, eff.kneeDb);
+    float g = eff.slope != 0.0f ? computerSlope (L, eff.thresholdDb, eff.slope, eff.kneeDb)
+                                : computer (L, eff.thresholdDb, eff.ratio, eff.kneeDb);
     if (eff.secondStage)
         g += computer (L + g, eff.thresholdDb + eff.stage2Offset, eff.stage2Ratio, 3.0f);
     return g;
@@ -264,6 +265,7 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                 const float sFb = sEff / (1.0f + std::max (sEff, -0.98f));
                 target = computerSlope (L, eff.thresholdDb, sFb, eff.kneeDb);
             }
+            else if (eff.slope != 0.0f) target = computerSlope (L, eff.thresholdDb, eff.slope, eff.kneeDb);
             else target = computer (L, eff.thresholdDb, eff.ratio, eff.kneeDb);
             if (eff.overshoot > 0) target *= (1.0f + eff.overshoot);
 
@@ -298,18 +300,30 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
             else if (target < e)
             {
                 // au repos, un transitoire est saisi avec retard (attackLagMs), puis l'attaque normale reprend
-                const float a = (eff.attackLagMs > 0 && e > -1.0f) ? aAttLag : aAtt;
+                float a = (eff.attackLagMs > 0 && e > -1.0f) ? aAttLag : aAtt;
+                if (eff.attackProgram)
+                {
+                    // dbx : plus le dépassement est grand, plus l'attaque est rapide
+                    const float d = std::max (1.0f, L - eff.thresholdDb);   // dépassement du seuil en entrée
+                    const float ms = std::clamp (8.0f * std::pow (10.0f / d, 1.45f), 1.0f, 60.0f)   /* 15 / 5 / 3 ms mesurés avec la détection RMS */;
+                    a = std::exp (-1.0f / (ms * 0.001f * (float) fs));
+                }
                 e = target + a * (e - target);
             }
             else
             {
-                float a = aRel;
-                if (eff.autoRelease)
+                if (eff.releaseRateDbS > 0)
+                    e = std::min (target, e + eff.releaseRateDbS / (float) fs);   // dbx : vitesse constante en dB/s
+                else
                 {
-                    const float w = std::clamp (-slow[c] / 6.0f, 0.0f, 1.0f);
-                    a = aRel * (1 - w) + aRelSlow * w;
+                    float a = aRel;
+                    if (eff.autoRelease)
+                    {
+                        const float w = std::clamp (-slow[c] / 6.0f, 0.0f, 1.0f);
+                        a = aRel * (1 - w) + aRelSlow * w;
+                    }
+                    e = target + a * (e - target);
                 }
-                e = target + a * (e - target);
             }
             float total = e;
             if (eff.secondStage)

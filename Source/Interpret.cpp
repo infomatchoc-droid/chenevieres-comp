@@ -214,15 +214,24 @@ Eff interpret (Model m, const Values& v)
         }
         case Model::DB160X:
         {
+            // dbx 160X (fiche) : VCA, RMS vrai ; seuil -40 à +20 dBu ; ratio 1:1 à inf:1 puis jusqu'à -1:1 (Infinity+,
+            // inversion de la dynamique) ; genou OverEasy ou dur ; pas de réglage de temps : attaque selon le dépassement
+            // (15 ms à 10 dB, 5 ms à 20 dB, 3 ms à 30 dB), release à vitesse constante ~125 dB/s ; sortie ±20 dB.
+            // Bouton RATIO : 1 à 20 = ratio, 20 à 30 = inf:1, 30 à 40 = Infinity+ jusqu'à -1:1.
             static const float k[] = { 0.0f, 12.0f };
-            e.detector = Detector::Rms; e.rmsMs = 15.0f;
+            e.detector = Detector::Rms; e.rmsMs = 4.0f;
             e.kneeDb = snap (e.kneeDb, k, 2, false);
-            e.ratio = clampf (e.ratio, 1.5f, 20.0f);
-            e.attackMs = clampf (e.attackMs, 0.1f, 30.0f);
-            e.releaseMs = clampf (e.releaseMs, 50.0f, 1000.0f);
+            const float rp = v[pRatio];
+            if (rp <= 20.0f) e.ratio = std::max (1.0f, rp);
+            else if (rp <= 30.0f) e.ratio = 1000.0f;
+            else { e.ratio = 1000.0f; e.slope = -1.0f - (rp - 30.0f) / 10.0f; }   // -1 (inf) à -2 (-1:1)
+            e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f);
+            e.outputDb = clampf (e.outputDb, -20.0f, 20.0f);
+            e.attackProgram = true; e.attackMs = 15.0f;
+            e.releaseRateDbS = 125.0f; e.releaseMs = 80.0f;
             e.autoRelease = false;
             e.link = v[pLink] >= 50.0f ? 1.0f : 0.0f;
-            e.sat = Sat::Transformer; e.satDrive = 0.08f;
+            e.sat = Sat::Transformer; e.satDrive = 0.05f;
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 320.0f);
             break;
         }

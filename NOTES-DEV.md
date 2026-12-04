@@ -114,3 +114,10 @@ Fiche : VCA, RMS ; seuil -20 à +10 dBu ; attaque 30 µs/100 µs/300 µs/1/3/10/
 variable ; genou Hard/Med/Soft ; New (direct) / Old (contre-réaction) ; Thrust Norm/Med/Loud ; link IND/50/100 %.
 Interface : THRUST (NORM / MED / LOUD), TYPE (NEW / OLD). Mesuré : 4:1 en New et en Old (genou plus doux en Old) ;
 THD 0,1 à 0,19 %.
+
+### DB-160X ← dbx 160X
+Fiche : VCA, RMS vrai ; seuil -40 à +20 dBu ; ratio 1:1 à inf:1 puis jusqu'à -1:1 (Infinity+) ; OverEasy ou dur ; pas de
+réglage de temps : attaque selon le dépassement (15 / 5 / 3 ms pour 10 / 20 / 30 dB), release ~125 dB/s ; sortie ±20 dB.
+Moteur : pente imposée (`slope`), attaque selon le dépassement (`attackProgram`), release à vitesse constante
+(`releaseRateDbS`). Bouton RATIO : 1-20 ratio, 20-30 inf:1, 30-40 Infinity+ jusqu'à -1:1 ; Attack affiche
+« Programme », Release « 125 dB/s ». Mesuré : 4:1 net ; -1:1 au maximum ; attaque 18,8 / 7,2 / 4,3 ms.

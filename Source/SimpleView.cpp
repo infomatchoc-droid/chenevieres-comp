@@ -337,11 +337,13 @@ juce::String SimpleView::valueText (int p) const
     switch (p)
     {
         case pThreshold: return fmtDb (e.thresholdDb, false);
-        case pRatio:     return e.ratio >= 999.0f ? juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x9e : 1"))
+        case pRatio:     if (e.slope < -1.001f) return juce::String (-1.0f / (-1.0f - e.slope), 1) + " : 1";
+                         return e.ratio >= 999.0f ? juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x9e : 1"))
                                                   : juce::String (e.ratio, e.ratio < 10 ? 1 : 0) + " : 1";
         case pKnee:      return juce::String (e.kneeDb, 1) + " dB";
-        case pAttack:    return fmtMs (e.attackMs);
-        case pRelease:   return (e.autoRelease && v.on (pAutoRelease)) ? "Auto" : fmtMs (e.releaseMs);
+        case pAttack:    return e.attackProgram ? juce::String ("Programme") : fmtMs (e.attackMs);
+        case pRelease:   if (e.releaseRateDbS > 0) return juce::String (juce::roundToInt (e.releaseRateDbS)) + " dB/s";
+                         return (e.autoRelease && v.on (pAutoRelease)) ? "Auto" : fmtMs (e.releaseMs);
         case pOutput:    return fmtDb (e.outputDb);
         case pScFreq:    return fmtHz (v[p]);
         case pScHpf:     return v[p] < 10.0f ? juce::String ("Off") : fmtHz (v[p]);

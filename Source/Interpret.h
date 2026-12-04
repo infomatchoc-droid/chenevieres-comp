@@ -33,7 +33,10 @@ struct Eff
     float programMs = 400.0f;     // durée de compression avant de passer au release lent (« transition time »)
     bool satPreGain = false;      // la saturation suit le signal qui entre dans l'atténuateur (FET), pas la sortie
     float attackLagMs = 0.0f;
-    float attackSmallMs = 0.0f;   // optique : attaque plus lente pour les petits dépassements (< 3 dB), LA-3A     // attaque retardée sur un transitoire qui arrive au repos (1176 all buttons)
+    float attackSmallMs = 0.0f;
+    float slope = 0.0f;           // pente imposée au-dessus du seuil (dB/dB) ; < -1 : « Infinity+ » (dbx 160X)
+    bool attackProgram = false;   // dbx : attaque selon le dépassement (15 ms à 10 dB, 5 ms à 20 dB, 3 ms à 30 dB)
+    float releaseRateDbS = 0.0f;  // dbx : release à vitesse constante (dB/s)   // optique : attaque plus lente pour les petits dépassements (< 3 dB), LA-3A     // attaque retardée sur un transitoire qui arrive au repos (1176 all buttons)
     // gains
     float inputDb = 0.0f;
     float outputDb = 0.0f;
