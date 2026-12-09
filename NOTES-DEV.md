@@ -183,3 +183,11 @@ Trois commandes : COMPRESSION (Threshold, 0 à -36 : seuil + ratio qui grandit d
 automatique), GATE (expandeur 1:2 doux, 20 dB max), GAIN (plafond : limiteur de sortie Clip-Guard à -0,1 dBFS).
 Temps automatiques (ARC). Les modes VOX/CLEAN/SMOOTH/PUNCH (inventés) sont retirés ; de-esser et Air gardés comme
 bonus Chènevières (absents de l'original, désactivés par défaut).
+
+## Travail à faire
+
+- **Topologies de dynamique** (piste de Pierre Atyasse, validée par Mathieu le 09/12/2026) : s'inspirer de la
+  Valley People Dyna-mite et du 430 (manuels : thehistoryofrecording.com/Manuals/Valley People/ValleyPeople_430.pdf,
+  media.uaudio.com/support/manuals/dd/Valley People Dyna-mite Manual.pdf). Un même circuit qui passe d'un mode à
+  l'autre : porte, expandeur, limiteur, ducking, dé-esseur (sidechain filtré), avec détection crête / RMS. À étudier
+  comme un modèle de plus ou comme des modes du moteur. Pas de nom de marque dans le plugin.
