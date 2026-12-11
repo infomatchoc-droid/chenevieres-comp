@@ -66,6 +66,8 @@ enum P : int
     pVmRelease,   // Vari-Mu V (façade) : release, 50 ms à 5 s
     pSmDiscrete,  // Shadow Master (façade) : étage discret (VCA) en service
     pN33Attack,   // N-3309 (façade) : attaque du compresseur, 1 à 20 ms (doublée en SLOW)
+    pZxRatio,     // Zener-X (façade) : ratio en COMP, 1,5:1 à 20:1 (2:1 = d'origine)
+    pZxChar,      // Zener-X (façade) : CHARACTER Smooth / Classic / Push
     numParams
 };
 
@@ -151,6 +153,8 @@ inline const ParamSpec& spec (int p)
         { "vmrelease",  "Vari-mu release",Kind::Float, 50.0f, 5000.0f, 200.0f, 500.0f, nullptr, "ms" },
         { "smdiscrete", "Discrete stage",Kind::Bool,  0, 1, 1, 0, nullptr, "" },
         { "n33attack",  "Diode attack", Kind::Float,  1.0f, 20.0f, 3.0f, 4.5f, nullptr, "ms" },
+        { "zxratio",    "Zener ratio",  Kind::Float,  1.5f, 20.0f, 2.0f, 5.0f, nullptr, ":1" },
+        { "zxchar",     "Zener character", Kind::Choice, 0, 2, 1, 0, "Smooth|Classic|Push", "" },
     }};
     return t[(std::size_t) p];
 }

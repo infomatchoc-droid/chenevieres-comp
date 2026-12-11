@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster || m == comp::Model::N3309; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster || m == comp::Model::N3309 || m == comp::Model::ZenerX; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -81,6 +81,7 @@ private:
     void buildVariMuV();
     void buildShadowMaster();
     void buildN3309();
+    void buildZenerX();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -119,6 +120,7 @@ private:
         juce::Path clip;
         juce::Rectangle<float> limText, modeText;
         bool cyclesModes = false;       // pas de touches METER : un clic sur le cadran change la mesure
+        juce::Rectangle<float> graphRect;   // GRAPH : la courbe dessinée dans le cadran
         bool modeTextAltOnly = false;   // le cadran porte déjà « GAIN REDUCTION » : texte seulement en IN / OUT
         bool stereo = false;            // deux cadrans : gauche (pivot, clip), droite (pivot2, clip2)
         juce::Point<float> pivot2;

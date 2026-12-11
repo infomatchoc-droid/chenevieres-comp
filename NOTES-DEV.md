@@ -222,3 +222,7 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
   LIMITER = pLimit ; niveau du limiteur et SLOW dans le bandeau. Correctif : le limiteur du N-3309 avait hérité par
   erreur de la commande DISCRETE du Shadow Master (sans effet tant qu'elle restait en service) — corrigé.
 - Correctif d'affichage : les images des touches héritaient de la transparence de la dernière couleur (texte fantôme).
+- Zener-X : référence de marque du sous-titre effacée et réécrite ; RATIO = zxratio (en COMP, 2:1 d'origine) ;
+  CHARACTER = zxchar (drive × 0,6 / 1 / 1,8, Classic = d'origine) ; KNEE ×(pKnee/6) ; ATTACK 11 crans (selon Comp 1/2),
+  RELEASE 21 crans ; THD 0..5 = pThd 0..10 ; AUTO RELEASE actif ; GRAPH dessine la courbe dans le cadran ;
+  Comp 1 / Comp 2 dans le bandeau.

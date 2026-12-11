@@ -98,6 +98,7 @@ void FacadeView::rebuild()
     if (model == Model::VariMuV) buildVariMuV();
     if (model == Model::ShadowMaster) buildShadowMaster();
     if (model == Model::N3309) buildN3309();
+    if (model == Model::ZenerX) buildZenerX();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -1142,6 +1143,123 @@ void FacadeView::buildN3309()
     }
 }
 
+void FacadeView::buildZenerX()
+{
+    bg = look::image ("zener_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 205.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float R, float a0, float sweep, std::function<float (float)> toVal,
+                    std::function<float (float)> toPos, juce::Rectangle<float> box, bool big)
+    {
+        Knob k { param, img (x, y), S (R + 8), a0, sweep, std::move (toVal), std::move (toPos), Style::FetBig };
+        k.p0 = S (big ? 22 : 4); k.p1 = S (R - 2); k.pw = S (big ? 6.5f : 6);
+        k.valueBox = box; k.whiteValue = true;
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    auto listKnob = [&] (int param, float x, float y, float R, juce::Rectangle<float> box, std::function<const std::vector<float>&()> list)
+    {
+        auto* k = add (param, x, y, R, 227, 270, [] (float) { return 0.0f; }, [] (float) { return 0.0f; }, box, false);
+        k->customPos = [this, param, list]
+        {
+            const auto& l = list();
+            const float v = proc.value (param);
+            size_t best = 0;
+            for (size_t i = 1; i < l.size(); ++i) if (std::abs (std::log (v / l[i])) < std::abs (std::log (v / l[best]))) best = i;
+            return (float) best / (float) (l.size() - 1);
+        };
+        k->customSet = [this, param, list] (float p)
+        {
+            const auto& l = list();
+            proc.setValue (param, l[(size_t) juce::jlimit (0, (int) l.size() - 1, juce::roundToInt (p * (float) (l.size() - 1)))]);
+        };
+    };
+    static const std::vector<float> att { 5, 8, 12, 18, 25, 37, 50, 62, 75, 87, 100 };
+    static const std::vector<float> att2 { 28, 47, 68, 100, 125, 210, 285, 350, 425, 495, 570 };
+    static const std::vector<float> rel { 10, 25, 50, 65, 75, 100, 125, 150, 200, 250, 300, 350, 400, 450, 500, 625, 750, 1000, 1250, 1500, 2000 };
+
+    add (pThreshold, 327.5f, 810.5f, 50, 227, 270, [] (float p) { return -40.0f + 40.0f * p; }, [] (float v) { return (v + 40.0f) / 40.0f; },
+         rect (276, 862, 380, 894), true);
+    {
+        auto logMap = [] (float lo, float hi) { return std::pair<std::function<float (float)>, std::function<float (float)>> {
+            [lo, hi] (float p) { return lo * std::pow (hi / lo, p); },
+            [lo, hi] (float v) { return std::log (juce::jlimit (lo, hi, v) / lo) / std::log (hi / lo); } }; };
+        auto [tv, tp] = logMap (1.5f, 20.0f);
+        add (pZxRatio, 532.5f, 807.5f, 52, 227, 270, tv, tp, rect (494, 862, 574, 894), true);
+    }
+    add (pOutput, 735.5f, 807.5f, 52, 227, 270, [] (float p) { return -20.0f + 40.0f * p; }, [] (float v) { return (v + 20.0f) / 40.0f; },
+         rect (696, 862, 786, 894), true);
+    add (pKnee, 324.5f, 987.5f, 44, 227, 270, [] (float p) { return 24.0f * p; }, [] (float v) { return v / 24.0f; }, rect (288, 1032, 364, 1064), false);
+    listKnob (pAttack, 532.5f, 987.5f, 44, rect (488, 1032, 578, 1064), [this]() -> const std::vector<float>& { return proc.value (pZenerMode) > 0.5f && proc.value (pZenerMode) < 1.5f ? att2 : att; });
+    listKnob (pRelease, 744.5f, 984.5f, 44, rect (704, 1032, 788, 1064), []() -> const std::vector<float>& { return rel; });
+    {
+        // THD (ZENER) : OFF, 1 … 5 (2, 4 … 10 sur le réglage)
+        static const std::vector<float> deg { 264, 300, 338, 377, 417, 460 };
+        auto* k = add (pThd, 971.5f, 659.5f, 46, 264, 196, [] (float) { return 0.0f; }, [] (float) { return 0.0f; }, {}, false);
+        k->customPos = [this] { const int i = juce::jlimit (0, 5, juce::roundToInt (proc.value (pThd) / 2.0f)); return (deg[(size_t) i] - 264.0f) / 196.0f; };
+        k->customSet = [this] (float p)
+        {
+            const float a = 264.0f + p * 196.0f;
+            int best = 0;
+            for (int i = 1; i < 6; ++i) if (std::abs (deg[(size_t) i] - a) < std::abs (deg[(size_t) best] - a)) best = i;
+            proc.setValue (pThd, 2.0f * (float) best);
+        };
+    }
+    // gains d'entrée et de sortie
+    faceTrims = true;
+    for (auto [param, x, y] : { std::tuple<int, float, float> { pTrimIn, 100.5f, 963.5f }, { pTrimOut, 1167.5f, 961.5f } })
+    {
+        auto* pr = proc.param (param);
+        add (param, x, y, 38, 235, 249, [pr] (float p) { return pr->convertFrom0to1 (p); }, [pr] (float v) { return pr->convertTo0to1 (v); },
+             rect (x - 34, 1013, x + 34, 1044), false);
+    }
+    faceInMeter = rect (103, 449, 153, 859);
+    faceOutMeter = rect (1158, 449, 1208, 859);
+    for (auto [db, y] : { std::pair<float, float> { 6, 452 }, { 0, 494 }, { -6, 535 }, { -12, 575 }, { -18, 615 },
+                          { -24, 656 }, { -36, 720 }, { -48, 778 }, { -60, 836 } })
+        meterScale.push_back ({ db, img (0, y).y });
+
+    // touches
+    auto key = [&] (float x0, float y0, float x1, float y1, int param, float value, const char* text, int action, bool toggle = false)
+    {
+        Button b { rect (x0, y0, x1, y1), param, value, toggle, text };
+        b.action = action; b.spriteOff = "zener_key_off.png"; b.spriteOn = "zener_key_on.png";
+        buttons.push_back (b);
+    };
+    key (409, 375, 565, 411, -1, 0, "METER", 21);
+    key (570, 375, 724, 411, -1, 1, "GRAPH", 21);
+    key (885, 460, 971, 506, pZenerMode, 0, "COMP", 22);
+    key (980, 460, 1064, 506, pZenerMode, 2, "LIMIT", 22);
+    key (874, 777.5f, 940, 819, pZxChar, 0, "SMOOTH", 0);
+    key (942.5f, 777.5f, 1011, 819, pZxChar, 1, "CLASSIC", 0);
+    key (1013, 777.5f, 1074, 819, pZxChar, 2, "PUSH", 0);
+    key (927.5f, 886.5f, 1023.5f, 926, pAutoGain, 1, "ON", 0, true);
+    key (927.5f, 985, 1023.5f, 1025, pAutoRelease, 1, "AUTO", 0, true);
+
+    // vu-mètre : relevé sur l'image (centre 552,7 ; 770,3) ; GRAPH dessine la courbe dans le cadran
+    vu.db = { -50, -40, -30, -20, -10, -5, 0 };
+    vu.deg = { -45.0f, -34.4f, -24.2f, -15.4f, -7.6f, 10.5f, 43.0f };
+    vu.pivot = img (552.7f, 770.3f);
+    vu.r0 = S (178); vu.r1 = S (278); vu.w = S (3.6f);
+    vu.minDeg = -47; vu.maxDeg = 45; vu.degPerDbOver = 2.0f;
+    vu.clip.addRoundedRectangle (rect (278, 450, 818, 660), S (26));
+    vu.graphRect = rect (300, 460, 796, 650);
+    vu.limText = rect (300, 470, 440, 494);
+
+    // sous-titre réécrit sans référence de marque
+    faceExtra = [this, rect] (juce::Graphics& g)
+    {
+        g.setColour (juce::Colour (0xffe8dcc4));
+        g.setFont (look::font (S (21), 600).withExtraKerningFactor (0.42f));
+        g.drawText ("ZENER-DIODE COMPRESSOR / LIMITER", rect (300, 314, 956, 342), juce::Justification::centred);
+    };
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -1188,6 +1306,11 @@ void FacadeView::buildStrip (float y)
     {
         sec.push_back ({ 110, [&] (float x) { caption (x, 110, "EMPHASIS (R37)"); addFlatKnob (pEmphasis, { x + 55, t + 92 }, 22, ""); } });
     }
+    if (model == Model::ZenerX)
+        sec.push_back ({ 130, [&] (float x) {
+            caption (x, 130, "COMP");
+            addFlatButtons (pZenerMode, rf (x + 10, t + 32, 110, 24), { "1 (LENT)", "2" }, { 0, 1 });
+        } });
     if (model == Model::N3309)
         sec.push_back ({ 150, [&] (float x) {
             caption (x, 150, "LIMIT LEVEL  /  ATTACK");
@@ -1278,6 +1401,16 @@ void FacadeView::setPos (const Knob& k, float pos)
 juce::String FacadeView::textOf (int p) const
 {
     const Values v = proc.values();
+    if (model == Model::ZenerX)
+    {
+        const Eff e = interpret (model, v);
+        if (p == pZxRatio) return v.choice (pZenerMode) == 2 ? juce::String ("LIMIT 20 : 1") : juce::String (v[p], 1) + " : 1";
+        if (p == pAttack) return juce::String (juce::roundToInt (e.attackMs)) + " ms";
+        if (p == pRelease) return e.releaseMs >= 1000.0f ? juce::String (e.releaseMs / 1000.0f, 2) + " s" : juce::String (juce::roundToInt (e.releaseMs)) + " ms";
+        if (p == pThd) return v[p] < 0.5f ? juce::String ("THD off") : "THD " + juce::String (juce::roundToInt (v[p] / 2.0f));
+        if (p == pThreshold || p == pOutput) return (v[p] >= 0.05f ? "+" : "") + juce::String (v[p], 1) + " dB";
+        if (p == pKnee) return juce::String (e.kneeDb, 1) + " dB";
+    }
     if (model == Model::N3309)
     {
         const Eff e = interpret (model, v);
@@ -1401,6 +1534,8 @@ bool FacadeView::lit (const Button& b) const
         }
         case 15: return proc.value (pDetector) > 0.5f && proc.value (pDetector) < 1.5f;
         case 18: return proc.vuMode == 2;
+        case 21: return proc.graphView == (b.value > 0.5f);
+        case 22: return b.value > 1.5f ? proc.value (pZenerMode) > 1.5f : proc.value (pZenerMode) < 1.5f;
         case 19: return proc.value (pOptThr) >= 0.5f;
         case 20: return proc.value (pOptThr) >= 0.5f && proc.value (pSmDiscrete) >= 0.5f;
         case 16: return std::abs (proc.value (pThd) - b.value) < 0.8f;
@@ -1468,6 +1603,11 @@ void FacadeView::mouseDown (const juce::MouseEvent& e)
         }
         case 12: proc.setValue (pKnee, b.value); break;
         case 14: proc.setValue (pRatio, b.value); break;
+        case 21: proc.graphView = b.value > 0.5f; break;
+        case 22:   // MODE : COMP garde Comp 2 s'il était choisi ; LIMIT
+            if (b.value > 1.5f) proc.setValue (pZenerMode, 2.0f);
+            else if (proc.value (pZenerMode) > 1.5f) proc.setValue (pZenerMode, 0.0f);
+            break;
         case 19:   // OPTICAL : coupe l'étage optique en gardant son seuil
             if (proc.value (pOptThr) >= 0.5f) { lastOptThr = proc.value (pOptThr); proc.setValue (pOptThr, 0.0f); }
             else proc.setValue (pOptThr, lastOptThr);
@@ -1778,6 +1918,11 @@ void FacadeView::paintVu (juce::Graphics& g)
         g.setColour (juce::Colour (0xff1c1712));
         g.strokePath (n, juce::PathStrokeType (vu.w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     };
+    if (proc.graphView && ! vu.graphRect.isEmpty())
+    {
+        paintGraph (g, vu.graphRect);
+        return;
+    }
     if (vu.stereo)
     {
         needle (vu.pivot, vu.clip, vuDbCh[0]);

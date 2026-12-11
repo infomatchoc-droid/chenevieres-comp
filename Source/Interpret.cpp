@@ -409,14 +409,16 @@ Eff interpret (Model m, const Values& v)
             static const float hp[] = { 30, 50, 90, 150, 300 };
             const int mode = v.choice (pZenerMode);
             e.detector = Detector::Peak;
-            if (mode == 2) { e.ratio = 20.0f; e.kneeDb = 4.0f; }      // Limit
-            else           { e.ratio = 2.0f;  e.kneeDb = 6.0f; }      // Comp 1 / Comp 2
+            const float kneeK = v[pKnee] / 6.0f;                        // KNEE de la façade : 6 = courbe d'origine
+            if (mode == 2) { e.ratio = 20.0f; e.kneeDb = 4.0f * kneeK; }                              // Limit
+            else           { e.ratio = clampf (v[pZxRatio], 1.5f, 20.0f); e.kneeDb = 6.0f * kneeK; }  // Comp : RATIO de la façade
             e.attackMs = mode == 1 ? snap (clampf (e.attackMs, 28.0f, 570.0f), att2, 11, true)
                                    : snap (clampf (e.attackMs, 5.0f, 100.0f), att, 11, true);
             float r = snap (clampf (e.releaseMs, 10.0f, 2000.0f), rel, 21, true);
             if (mode == 0) r = std::max (r, 300.0f);                 // Comp 1 : temps lents
             e.releaseMs = r;
-            e.autoRelease = false;
+            e.autoRelease = v.on (pAutoRelease);                    // AUTO RELEASE de la façade
+            if (e.autoRelease) { e.releaseSlowMs = r * 4.0f; e.programMs = 800.0f; }
             const float thd = v[pThd];
             if (thd > 0.05f)
             {
@@ -425,6 +427,8 @@ Eff interpret (Model m, const Values& v)
                 e.sat = Sat::Zener; e.satDrive = 0.3f + 0.05f * thd; e.satPreGain = true;
             }
             else { e.sat = Sat::Zener; e.satDrive = 0.05f; e.satPreGain = true; }
+            static const float charK[] { 0.6f, 1.0f, 1.8f };            // CHARACTER : Smooth / Classic (d'origine) / Push
+            e.satDrive *= charK[std::clamp (v.choice (pZxChar), 0, 2)];
             e.scHpfHz = e.scHpfHz >= 10.0f ? snap (clampf (e.scHpfHz, 30.0f, 300.0f), hp, 5, true) : 0.0f;
             break;
         }
