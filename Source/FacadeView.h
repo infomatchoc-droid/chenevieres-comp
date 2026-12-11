@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -35,7 +35,7 @@ public:
     void settleMeters() { for (int i = 0; i < 80; ++i) timerCallback(); }
 
 private:
-    enum class Style { FetBig, FetSmall, FetRing, Flat, Silver };
+    enum class Style { FetBig, FetSmall, FetRing, Flat, Silver, Chicken };
     struct Knob
     {
         int param;
@@ -78,6 +78,7 @@ private:
     void buildPressorX();
     void buildFair670();
     void buildVariMuV();
+    void buildShadowMaster();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -116,12 +117,16 @@ private:
         juce::Path clip;
         juce::Rectangle<float> limText, modeText;
         bool cyclesModes = false;       // pas de touches METER : un clic sur le cadran change la mesure
+        bool stereo = false;            // deux cadrans : gauche (pivot, clip), droite (pivot2, clip2)
+        juce::Point<float> pivot2;
+        juce::Path clip2;
     } vu;
     bool faceTrims = false;             // gains d'entrée / sortie et leurs mesures sur la façade
     juce::Rectangle<float> faceInMeter, faceOutMeter;
     std::vector<std::pair<float, float>> meterScale;   // dB -> y (vue) des mesures de la façade
     float meterSeg = 0;                 // hauteur d'un segment des mesures à diodes (0 : barre continue)
-    float scLastHz = 100.0f;            // fréquence du filtre du sidechain gardée quand on le coupe
+    float scLastHz = 100.0f;
+    float lastOptThr = 5.0f;            // Shadow Master : seuil de l'étage optique gardé quand on le coupe            // fréquence du filtre du sidechain gardée quand on le coupe
     struct Led { juce::Rectangle<float> box; std::function<float()> level; bool rim = true; juce::Colour colour { 0xffff8a10 }; };
     std::vector<Led> leds;
     std::vector<juce::Point<float>> tubes;   // lampes qui s'éclairent avec le niveau de sortie
@@ -132,5 +137,5 @@ private:
     int hoverKnob = -1, hoverButton = -1, dragKnob = -1;
     float dragPos = 0, lastY = 0;
 
-    float inLvl[2] { -60, -60 }, outLvl[2] { -60, -60 }, grLvl = 0, limLvl = 0, dotIn = -60, dotGr = 0, vuDb = -40;
+    float inLvl[2] { -60, -60 }, outLvl[2] { -60, -60 }, grLvl = 0, limLvl = 0, dotIn = -60, dotGr = 0, vuDb = -40, vuDbCh[2] { -40, -40 };
 };

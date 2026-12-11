@@ -342,10 +342,10 @@ Eff interpret (Model m, const Values& v)
             const float optThr = ot < 0.5f ? 100.0f : userThr + 6.0f - 2.0f * ot;
             e.detector = Detector::Opto;
             e.thresholdDb = optThr;
-            e.ratio = 2.0f; e.kneeDb = 10.0f;
+            e.ratio = 2.0f; e.kneeDb = v[pKnee] * (10.0f / 6.0f);   // KNEE de la façade : 6 (défaut) = 10 dB d'origine
             e.attackMs = 20.0f; e.releaseMs = 40.0f; e.releaseSlowMs = 1500.0f; e.autoRelease = true;
             // étage discret VCA
-            e.secondStage = true;
+            e.secondStage = v.on (pSmDiscrete);                     // DISCRETE de la façade (en service par défaut)
             e.stage2Ratio = snap (clampf (v[pRatio], 1.2f, 10.0f), r, 6, true);
             e.stage2Offset = userThr - optThr;
             e.stage2AttackMs = snap (clampf (v[pAttack], 0.1f, 30.0f), a, 6, true);
@@ -385,7 +385,7 @@ Eff interpret (Model m, const Values& v)
             {
                 // limiteur après le compresseur : seuil +4..+15 dBu = -14..-3 dBFS, ratio > 100:1
                 const float limThr = v[pLimLevel] - 18.0f;
-                e.secondStage = true;
+                e.secondStage = v.on (pSmDiscrete);                     // DISCRETE de la façade (en service par défaut)
                 e.stage2Ratio = 100.0f;
                 e.stage2Offset = limThr - e.outputDb - e.thresholdDb;   // le gain du compresseur précède le limiteur
                 e.stage2AttackMs = slowAtt ? 4.0f : 2.0f;

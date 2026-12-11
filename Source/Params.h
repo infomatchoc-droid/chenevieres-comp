@@ -64,6 +64,7 @@ enum P : int
     pVmRatio,     // Vari-Mu V (façade) : ratio de départ, 1:1 à 10:1 (1,5:1 = d'origine)
     pVmAttack,    // Vari-Mu V (façade) : attaque, 5 à 70 ms
     pVmRelease,   // Vari-Mu V (façade) : release, 50 ms à 5 s
+    pSmDiscrete,  // Shadow Master (façade) : étage discret (VCA) en service
     numParams
 };
 
@@ -147,6 +148,7 @@ inline const ParamSpec& spec (int p)
         { "vmratio",    "Vari-mu ratio",Kind::Float,  1.0f, 10.0f, 1.5f, 3.0f, nullptr, ":1" },
         { "vmattack",   "Vari-mu attack",Kind::Float, 5.0f, 70.0f, 25.0f, 25.0f, nullptr, "ms" },
         { "vmrelease",  "Vari-mu release",Kind::Float, 50.0f, 5000.0f, 200.0f, 500.0f, nullptr, "ms" },
+        { "smdiscrete", "Discrete stage",Kind::Bool,  0, 1, 1, 0, nullptr, "" },
     }};
     return t[(std::size_t) p];
 }

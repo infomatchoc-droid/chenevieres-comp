@@ -214,3 +214,7 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
   INPUT descend à −24 dB.
 - Vari-Mu V : RATIO / ATTACK / RELEASE = vmratio (1,5:1), vmattack (25 ms), vmrelease (200 ms, continu au lieu des
   5 crans) ; AUTO RELEASE = release dépendant du programme ; AUTO GAIN actif ; HP SC dans le bandeau.
+- Shadow Master : deux vu-mètres (gauche / droite, réduction par canal) ; OPTICAL coupe l'étage optique (seuil gardé,
+  réglable dans le bandeau) ; DISCRETE = nouveau paramètre smdiscrete (en service par défaut) ; levier DUAL-STAGE = les
+  deux étages ou l'étage discret seul ; KNEE agit sur l'étage optique (6 = 10 dB d'origine) ; TRANSFORMER à 3 crans.
+- Bandeau : la courbe est retirée quand il reste moins de 120 px (Shadow Master).
