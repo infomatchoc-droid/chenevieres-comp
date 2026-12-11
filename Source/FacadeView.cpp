@@ -97,6 +97,7 @@ void FacadeView::rebuild()
     if (model == Model::Fair670) buildFair670();
     if (model == Model::VariMuV) buildVariMuV();
     if (model == Model::ShadowMaster) buildShadowMaster();
+    if (model == Model::N3309) buildN3309();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -1043,6 +1044,104 @@ void FacadeView::buildShadowMaster()
     }
 }
 
+void FacadeView::buildN3309()
+{
+    bg = look::image ("n3309_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 214.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float R, float a0, float sweep, std::function<float (float)> toVal,
+                    std::function<float (float)> toPos, juce::Rectangle<float> box)
+    {
+        Knob k { param, img (x, y), S (R + 10), a0, sweep, std::move (toVal), std::move (toPos), Style::Silver };
+        k.p0 = S (4); k.p1 = S (R - 4); k.pw = S (5.5f);
+        k.valueBox = box; k.whiteValue = true;
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    auto steps = [] (std::vector<float> vals)
+    {
+        const float n = (float) (vals.size() - 1);
+        return std::pair<std::function<float (float)>, std::function<float (float)>> {
+            [vals, n] (float p) { return vals[(size_t) juce::jlimit (0, (int) n, juce::roundToInt (p * n))]; },
+            [vals, n] (float v)
+            {
+                size_t best = 0;
+                for (size_t i = 1; i < vals.size(); ++i)
+                    if (std::abs (std::log (v / vals[i])) < std::abs (std::log (v / vals[best]))) best = i;
+                return (float) best / n;
+            } };
+    };
+    auto logMap = [] (float lo, float hi)
+    {
+        return std::pair<std::function<float (float)>, std::function<float (float)>> {
+            [lo, hi] (float p) { return lo * std::pow (hi / lo, p); },
+            [lo, hi] (float v) { return std::log (juce::jlimit (lo, hi, v) / lo) / std::log (hi / lo); } };
+    };
+    // THRESHOLD : −38 à −8 dB (−20 à +10 dBu) ; MAKE UP : 0 à +20 dB
+    add (pThreshold, 320.5f, 694.5f, 48, 235, 251, [] (float p) { return -38.0f + 30.0f * p; }, [] (float v) { return (v + 38.0f) / 30.0f; },
+         rect (280, 746, 364, 774));
+    { auto [tv, tp] = steps ({ 1.5f, 2, 3, 4, 6 });          add (pRatio, 528.5f, 693.5f, 47, 235, 251, tv, tp, rect (490, 746, 570, 774)); }
+    add (pOutput, 744.5f, 693.5f, 48, 235, 251, [] (float p) { return 20.0f * p; }, [] (float v) { return v / 20.0f; }, rect (704, 746, 788, 774));
+    add (pKnee, 319.5f, 875.5f, 47, 235, 251, [] (float p) { return 24.0f * p; }, [] (float v) { return v / 24.0f; }, rect (284, 928, 358, 954));
+    { auto [tv, tp] = logMap (1.0f, 20.0f);                    add (pN33Attack, 529.5f, 874.5f, 48, 235, 251, tv, tp, rect (490, 928, 570, 954)); }
+    { auto [tv, tp] = steps ({ 100, 400, 800, 1500 });        add (pRelease, 745.5f, 875.5f, 48, 235, 251, tv, tp, rect (706, 928, 790, 954)); }
+    {
+        auto* mix = add (pMix, 826.4f, 1058.4f, 44, 238, 244, [] (float p) { return 100.0f * p; }, [] (float v) { return v / 100.0f; },
+                         rect (792, 1108, 862, 1134));
+        mix->style = Style::FetRing; mix->ringR = S (47.8f); mix->darkPointer = true; mix->p1 = S (40);
+    }
+    // gains d'entrée et de sortie, dans les colonnes de mesure (anneau orange)
+    faceTrims = true;
+    for (auto [param, x, y] : { std::tuple<int, float, float> { pTrimIn, 105.8f, 886.9f }, { pTrimOut, 1154.1f, 887.5f } })
+    {
+        auto* pr = proc.param (param);
+        auto* k = add (param, x, y, 36, 225, 270, [pr] (float p) { return pr->convertFrom0to1 (p); }, [pr] (float v) { return pr->convertTo0to1 (v); },
+                       rect (x - 36, 930, x + 36, 960));
+        k->style = Style::FetRing; k->ringR = S (39.1f); k->darkPointer = true; k->p1 = S (32);
+    }
+    faceInMeter = rect (101, 426, 143, 806);
+    faceOutMeter = rect (1156, 426, 1198, 806);
+    for (auto [db, y] : { std::pair<float, float> { 6, 426 }, { 0, 472 }, { -6, 515 }, { -12, 557 }, { -18, 600 },
+                          { -24, 642 }, { -36, 701 }, { -48, 751 }, { -60, 806 } })
+        meterScale.push_back ({ db, img (0, y).y });
+    meterSeg = S (9.4f);
+
+    // touches
+    auto key = [&] (float x0, float y0, float x1, float y1, int param, float value, const char* text, bool toggle)
+    {
+        Button b { rect (x0, y0, x1, y1), param, value, toggle, text };
+        b.spriteOff = "n3309_key_off.png"; b.spriteOn = "n3309_key_on.png";
+        buttons.push_back (b);
+    };
+    key (922.5f, 464, 1012.5f, 507.5f, pLimit, 1, "ON", true);
+    key (894, 670, 1011, 716, pAutoGain, 1, "ON", true);
+    key (894, 852.5f, 1011, 897.5f, pAutoRelease, 1, "AUTO", true);
+    key (222.5f, 1030, 307.5f, 1074, pDist, 0, "OFF", false);
+    key (326, 1030, 415, 1074, pDist, 1, "SOFT", false);
+    key (434, 1030, 522.5f, 1074, pDist, 2, "HARD", false);
+
+    // vu-mètre : relevé sur l'image (centre 596,7 ; 707,8) ; un clic change la mesure
+    vu.db = { -30, -24, -20, -16, -12, -8, -4, 0 };
+    vu.deg = { -38.5f, -27.6f, -17.3f, -6.2f, 4.4f, 16.0f, 28.0f, 39.6f };
+    vu.pivot = img (596.7f, 707.8f);
+    vu.r0 = S (198); vu.r1 = S (298); vu.w = S (3.6f);
+    vu.minDeg = -41; vu.maxDeg = 42; vu.degPerDbOver = 3.0f;
+    vu.clip.addRoundedRectangle (rect (352, 366, 830, 548), S (14));
+    vu.modeText = rect (620, 488, 800, 508);
+    vu.modeTextAltOnly = true;
+    vu.limText = rect (372, 528, 480, 546);
+    vu.cyclesModes = true;
+    {
+        Button v { rect (352, 366, 830, 548), -1, 0, false, "" }; v.action = 6; v.invisible = true;
+        buttons.push_back (v);
+    }
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -1089,6 +1188,12 @@ void FacadeView::buildStrip (float y)
     {
         sec.push_back ({ 110, [&] (float x) { caption (x, 110, "EMPHASIS (R37)"); addFlatKnob (pEmphasis, { x + 55, t + 92 }, 22, ""); } });
     }
+    if (model == Model::N3309)
+        sec.push_back ({ 150, [&] (float x) {
+            caption (x, 150, "LIMIT LEVEL  /  ATTACK");
+            addFlatKnob (pLimLevel, { x + 44, t + 98 }, 20, "LEVEL");
+            buttons.push_back ({ rf (x + 88, t + 86, 54, 24), pSlowAttack, 1, true, "SLOW" });
+        } });
     if (model == Model::ShadowMaster)
         sec.push_back ({ 110, [&] (float x) { caption (x, 110, "OPTICAL"); addFlatKnob (pOptThr, { x + 55, t + 92 }, 22, ""); } });
     if (model == Model::VariMuV)
@@ -1173,6 +1278,13 @@ void FacadeView::setPos (const Knob& k, float pos)
 juce::String FacadeView::textOf (int p) const
 {
     const Values v = proc.values();
+    if (model == Model::N3309)
+    {
+        const Eff e = interpret (model, v);
+        if (p == pN33Attack) return juce::String (e.attackMs, 1) + " ms";
+        if (p == pRelease) return v.on (pAutoRelease) ? juce::String ("AUTO") : juce::String (e.releaseMs / 1000.0f, e.releaseMs < 1000 ? 2 : 1) + " s";
+        if (p == pThreshold || p == pOutput) return (v[p] >= 0.05f ? "+" : "") + juce::String (v[p], 1) + " dB";
+    }
     if (model == Model::ShadowMaster && p != pXfmr)
     {
         const Eff e = interpret (model, v);
@@ -1564,6 +1676,16 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
     {
     // pointeur crème, avec une ombre légère
     const auto p0 = k.c.getPointOnCircumference (k.p0, a), p1 = k.c.getPointOnCircumference (k.p1, a);
+    if (k.darkPointer)
+    {
+        juce::Path d;
+        d.startNewSubPath (p0);
+        d.lineTo (p1);
+        g.setColour (juce::Colour (hot ? 0xff2a2a2a : 0xff121212));
+        g.strokePath (d, juce::PathStrokeType (k.pw, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+    else
+    {
     if (k.style != Style::Flat)
     {
         g.setColour (juce::Colours::black.withAlpha (0.45f));
@@ -1574,6 +1696,7 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
     ptr.lineTo (p1);
     g.setColour (hot ? col::cream.brighter (0.2f) : col::cream);
     g.strokePath (ptr, juce::PathStrokeType (k.pw, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+    }
     }
 
     if (k.style == Style::Flat)
@@ -1604,6 +1727,7 @@ void FacadeView::paintButton (juce::Graphics& g, const Button& b, bool hot)
     if (b.spriteOff.isNotEmpty())
     {
         const auto im = look::image (on ? b.spriteOn : b.spriteOff);
+        g.setOpacity (1.0f);   // l'image ne doit pas hériter de la transparence de la dernière couleur
         if (im.isValid())
             g.drawImage (im, b.r, juce::RectanglePlacement::stretchToFit);
         if (b.text.isEmpty()) return;   // inverseur : l'image suffit
@@ -1661,7 +1785,7 @@ void FacadeView::paintVu (juce::Graphics& g)
     }
     else
         needle (vu.pivot, vu.clip, vuDb);
-    if (! vu.modeText.isEmpty())
+    if (! vu.modeText.isEmpty() && ! (vu.modeTextAltOnly && proc.vuMode == 0))
     {
         const char* t[] { "GAIN REDUCTION", "INPUT", "OUTPUT" };
         g.setColour (juce::Colour (0x992a2216));
@@ -1831,6 +1955,7 @@ void FacadeView::paint (juce::Graphics& g)
 {
     g.fillAll (col::bg);
     const int fh = faceHeight();
+    g.setOpacity (1.0f);
     if (bg.isValid())
         g.drawImage (bg, rf (0, (float) tabsH, (float) logicalWidth, (float) fh), juce::RectanglePlacement::stretchToFit);
 
@@ -1894,6 +2019,7 @@ void FacadeView::paint (juce::Graphics& g)
                 clip.addEllipse (inner);
                 g.reduceClipRegion (clip);
                 const int side = im.getHeight();
+                g.setOpacity (1.0f);
                 g.drawImage (im, inner.getX(), inner.getY(), inner.getWidth(), inner.getHeight(),
                              (im.getWidth() - side) / 2, 0, side, side);
             }

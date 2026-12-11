@@ -65,6 +65,7 @@ enum P : int
     pVmAttack,    // Vari-Mu V (façade) : attaque, 5 à 70 ms
     pVmRelease,   // Vari-Mu V (façade) : release, 50 ms à 5 s
     pSmDiscrete,  // Shadow Master (façade) : étage discret (VCA) en service
+    pN33Attack,   // N-3309 (façade) : attaque du compresseur, 1 à 20 ms (doublée en SLOW)
     numParams
 };
 
@@ -149,6 +150,7 @@ inline const ParamSpec& spec (int p)
         { "vmattack",   "Vari-mu attack",Kind::Float, 5.0f, 70.0f, 25.0f, 25.0f, nullptr, "ms" },
         { "vmrelease",  "Vari-mu release",Kind::Float, 50.0f, 5000.0f, 200.0f, 500.0f, nullptr, "ms" },
         { "smdiscrete", "Discrete stage",Kind::Bool,  0, 1, 1, 0, nullptr, "" },
+        { "n33attack",  "Diode attack", Kind::Float,  1.0f, 20.0f, 3.0f, 4.5f, nullptr, "ms" },
     }};
     return t[(std::size_t) p];
 }

@@ -218,3 +218,7 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
   réglable dans le bandeau) ; DISCRETE = nouveau paramètre smdiscrete (en service par défaut) ; levier DUAL-STAGE = les
   deux étages ou l'étage discret seul ; KNEE agit sur l'étage optique (6 = 10 dB d'origine) ; TRANSFORMER à 3 crans.
 - Bandeau : la courbe est retirée quand il reste moins de 120 px (Shadow Master).
+- N-3309 : KNEE (6 = 10 dB d'origine), ATTACK = n33attack (3 ms, doublée en SLOW) ; RELEASE 4 crans + AUTO ;
+  LIMITER = pLimit ; niveau du limiteur et SLOW dans le bandeau. Correctif : le limiteur du N-3309 avait hérité par
+  erreur de la commande DISCRETE du Shadow Master (sans effet tant qu'elle restait en service) — corrigé.
+- Correctif d'affichage : les images des touches héritaient de la transparence de la dernière couleur (texte fantôme).

@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster || m == comp::Model::N3309; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -50,6 +50,7 @@ private:
         bool amber = false;             // valeur en ambre, dans un afficheur (Tube-One B)
         bool whiteValue = false;        // valeur en blanc, police étroite (DB-160X)
         bool goldValue = false;         // valeur dorée (Vari-Mu V)
+        bool darkPointer = false;       // FetRing : trait sombre (chapeau argent)
         float t0 = 0, t1 = 0;           // Silver : trait blanc sur la jupe
         std::function<float()> customPos;          // boutons qui pilotent plus d'un paramètre
         std::function<void (float)> customSet;
@@ -79,6 +80,7 @@ private:
     void buildFair670();
     void buildVariMuV();
     void buildShadowMaster();
+    void buildN3309();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -117,6 +119,7 @@ private:
         juce::Path clip;
         juce::Rectangle<float> limText, modeText;
         bool cyclesModes = false;       // pas de touches METER : un clic sur le cadran change la mesure
+        bool modeTextAltOnly = false;   // le cadran porte déjà « GAIN REDUCTION » : texte seulement en IN / OUT
         bool stereo = false;            // deux cadrans : gauche (pivot, clip), droite (pivot2, clip2)
         juce::Point<float> pivot2;
         juce::Path clip2;

@@ -374,8 +374,8 @@ Eff interpret (Model m, const Values& v)
             e.feedback = true;
             e.detector = Detector::Rms; e.rmsMs = 1.0f;
             e.ratio = snap (clampf (e.ratio, 1.5f, 6.0f), r, 5, true);
-            e.kneeDb = 10.0f;
-            e.attackMs = slowAtt ? 6.0f : 3.0f;
+            e.kneeDb = v[pKnee] * (10.0f / 6.0f);                     // KNEE de la façade : 6 (défaut) = 10 dB d'origine
+            e.attackMs = clampf (v[pN33Attack], 1.0f, 20.0f) * (slowAtt ? 2.0f : 1.0f);   // ATTACK de la façade (3 ms = fiche)
             e.releaseMs = snap (clampf (e.releaseMs, 100.0f, 1500.0f), rec, 4, true);
             if (e.autoRelease) { e.releaseMs = 100.0f; e.releaseSlowMs = 2000.0f; e.programMs = 800.0f; e.releaseGeometric = true; }
             if (slowAtt) e.scHpfHz = std::max (e.scHpfHz, 100.0f);
@@ -385,7 +385,7 @@ Eff interpret (Model m, const Values& v)
             {
                 // limiteur après le compresseur : seuil +4..+15 dBu = -14..-3 dBFS, ratio > 100:1
                 const float limThr = v[pLimLevel] - 18.0f;
-                e.secondStage = v.on (pSmDiscrete);                     // DISCRETE de la façade (en service par défaut)
+                e.secondStage = true;
                 e.stage2Ratio = 100.0f;
                 e.stage2Offset = limThr - e.outputDb - e.thresholdDb;   // le gain du compresseur précède le limiteur
                 e.stage2AttackMs = slowAtt ? 4.0f : 2.0f;
