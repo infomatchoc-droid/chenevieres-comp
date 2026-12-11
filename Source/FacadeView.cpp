@@ -17,20 +17,6 @@ namespace col
 
 juce::Rectangle<float> rf (float x, float y, float w, float h) { return { x, y, w, h }; }
 
-// FET-76 : graduations du vu-mètre (dB -> degrés depuis la verticale), relevées sur la façade
-constexpr float vuDbs[] = { -30, -20, -10, -7, -5, -3, -1, 0 };
-constexpr float vuDeg[] = { -57.8f, -42.8f, -23.6f, -2.1f, 14.2f, 31.8f, 46.1f, 57.9f };
-
-float vuAngle (float db)
-{
-    if (db <= vuDbs[0]) return juce::jmax (-62.0f, vuDeg[0] - (vuDbs[0] - db) * 0.5f);
-    if (db >= 0.0f) return juce::jmin (66.0f, vuDeg[7] + db * 11.8f);
-    for (int i = 0; i < 7; ++i)
-        if (db <= vuDbs[i + 1])
-            return vuDeg[i] + (db - vuDbs[i]) / (vuDbs[i + 1] - vuDbs[i]) * (vuDeg[i + 1] - vuDeg[i]);
-    return vuDeg[7];
-}
-
 float rad (float deg) { return juce::degreesToRadians (deg); }
 
 bool usesLink (Model m)
@@ -46,6 +32,20 @@ FacadeView::FacadeView (CompProcessor& p) : proc (p)
 }
 
 FacadeView::~FacadeView() { stopTimer(); }
+
+float FacadeView::vuAngle (float db) const
+{
+    const auto& d = vu.db;
+    const auto& a = vu.deg;
+    if (d.empty()) return 0.0f;
+    const size_t n = d.size();
+    if (db <= d[0]) return juce::jmax (vu.minDeg, a[0] - (d[0] - db) * 0.5f * (a[1] - a[0]) / (d[1] - d[0]));
+    if (db >= d[n - 1]) return juce::jmin (vu.maxDeg, a[n - 1] + (db - d[n - 1]) * vu.degPerDbOver);
+    for (size_t i = 0; i + 1 < n; ++i)
+        if (db <= d[i + 1])
+            return a[i] + (db - d[i]) / (d[i + 1] - d[i]) * (a[i + 1] - a[i]);
+    return a[n - 1];
+}
 
 int FacadeView::faceHeight() const { return bg.isValid() ? juce::roundToInt ((float) bg.getHeight() * scale) : 896; }
 
@@ -78,7 +78,13 @@ void FacadeView::rebuild()
         }
     }
 
+    vu = {};
+    faceTrims = false;
+    faceInMeter = faceOutMeter = logoBox = ledBox = {};
+    meterScale.clear();
+    tubeGlow = {};
     if (model == Model::FET76) buildFet76();
+    if (model == Model::Opto2A) buildOpto2A();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -158,8 +164,85 @@ void FacadeView::buildFet76()
         a.spriteOff = b.spriteOff; a.spriteOn = b.spriteOn;
         buttons.push_back (a);
     }
+    vu.db = { -30, -20, -10, -7, -5, -3, -1, 0 };
+    vu.deg = { -57.8f, -42.8f, -23.6f, -2.1f, 14.2f, 31.8f, 46.1f, 57.9f };
+    vu.pivot = img (625, 532);
+    vu.r0 = S (44); vu.r1 = S (162); vu.w = S (3.2f);
+    vu.minDeg = -62; vu.maxDeg = 66; vu.degPerDbOver = 11.8f;
+    vu.limText = rect (692, 331, 810, 351);
+
     // l'emplacement libéré par MAKE UP (OUTPUT fait le même travail) : le médaillon de Pistache
     logoBox = rect (290, 1000, 404, 1114);
+}
+
+void FacadeView::buildOpto2A()
+{
+    bg = look::image ("opto2a_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 215.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float rClick, Style st, std::function<float (float)> toVal, std::function<float (float)> toPos)
+    {
+        knobs.push_back ({ param, img (x, y), S (rClick), 225, 270, std::move (toVal), std::move (toPos), st });
+        return &knobs.back();
+    };
+
+    // GAIN : 0…100, 50 = 0 dB, 0,8 dB par graduation ; PEAK REDUCTION : 0…100 -> seuil 0 à −60 dB
+    auto* gain = add (pOutput, 395, 776, 106, Style::FetBig,
+                      [] (float p) { return 80.0f * p - 40.0f; }, [] (float v) { return (v + 40.0f) / 80.0f; });
+    auto* peak = add (pThreshold, 860, 776, 106, Style::FetBig,
+                      [] (float p) { return -60.0f * p; }, [] (float v) { return -v / 60.0f; });
+    for (auto* k : { gain, peak }) { k->p0 = S (25); k->p1 = S (98); k->pw = S (9); }
+
+    // gains d'entrée et de sortie, dans les colonnes de mesure
+    faceTrims = true;
+    for (auto [param, x] : { std::pair<int, float> { pTrimIn, 68 }, { pTrimOut, 1190 } })
+    {
+        auto* pr = proc.param (param);
+        auto* k = add (param, x, 846, 40, Style::FetRing,
+                       [pr] (float p) { return pr->convertFrom0to1 (p); }, [pr] (float v) { return pr->convertTo0to1 (v); });
+        k->p0 = S (8); k->p1 = S (29); k->pw = S (5); k->ringR = S (31);
+        k->valueBox = x < 600 ? rect (30, 884, 108, 915) : rect (1151, 884, 1229, 915);
+    }
+    faceInMeter = rect (70, 322, 105, 783);
+    faceOutMeter = rect (1188, 322, 1223, 783);
+    for (auto [db, y] : { std::pair<float, float> { 6, 322 }, { 0, 376 }, { -6, 427 }, { -12, 477 }, { -18, 527 },
+                          { -24, 576 }, { -36, 652 }, { -48, 723 }, { -60, 783 } })
+        meterScale.push_back ({ db, img (0, y).y });
+
+    // COMPRESS / LIMIT et EMPHASIS : inverseurs (deux images par inverseur)
+    {
+        Button b { rect (386, 972, 486, 1072), pLimit, 1, true, "" };
+        b.spriteOff = "opto2a_tog_lim_a.png"; b.spriteOn = "opto2a_tog_lim_b.png";
+        buttons.push_back (b);
+        Button c { rect (264, 1000, 380, 1044), pLimit, 0, false, "" }; c.invisible = true; buttons.push_back (c);  // « COMPRESS »
+        Button d { rect (492, 1000, 572, 1044), pLimit, 1, false, "" }; d.invisible = true; buttons.push_back (d);  // « LIMIT »
+        Button e { rect (780, 979, 868, 1067), pEmphasis, 1, false, "" };
+        e.action = 7; e.spriteOff = "opto2a_tog_emph_b.png"; e.spriteOn = "opto2a_tog_emph_a.png";
+        buttons.push_back (e);
+        Button f { rect (874, 1000, 1000, 1044), pEmphasis, 1, false, "" }; f.action = 7; f.invisible = true; buttons.push_back (f);
+    }
+    ledBox = rect (757, 1009, 781, 1033);
+    tubeGlow = img (235, 462);
+
+    // vu-mètre : cercle de l'échelle relevé sur l'image (centre 633,1 ; 762,3)
+    vu.db = { -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 };
+    vu.deg = { -32.2f, -23.2f, -15.6f, -8.5f, -0.6f, 4.6f, 10.0f, 15.7f, 22.0f, 28.3f, 34.8f };
+    vu.pivot = img (633.1f, 762.3f);
+    vu.r0 = S (190); vu.r1 = S (336); vu.w = S (4.5f);
+    vu.minDeg = -37; vu.maxDeg = 38; vu.degPerDbOver = 6.3f;
+    vu.clip.addRoundedRectangle (rect (402, 378, 858, 567), S (38));
+    vu.modeText = rect (668, 527, 830, 552);
+    vu.limText = rect (430, 527, 590, 552);
+    vu.cyclesModes = true;
+    {
+        Button v { rect (402, 378, 858, 567), -1, 0, false, "" }; v.action = 6; v.invisible = true;
+        buttons.push_back (v);
+    }
 }
 
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
@@ -187,35 +270,65 @@ void FacadeView::buildStrip (float y)
         buttons.push_back (h);
     }
     graphBox = inMeter = outMeter = {};
+    dividers.clear();
     if (! proc.stripOpen) return;
     const float t = y + (float) handleH;
     auto caption = [&] (float x, float w, const char* s) { captions.push_back ({ rf (x, t + 8, w, 14), juce::String::fromUTF8 (s) }); };
 
-    caption (6, 100, "INPUT GAIN");
-    addFlatKnob (pTrimIn, { 40, t + 92 }, 20, "");
-    inMeter = rf (72, t + 30, 22, 108);
+    // sections de gauche à droite ; ce que la façade montre déjà n'est pas répété
+    struct Section { float w; std::function<void (float)> build; };
+    std::vector<Section> sec;
+    if (! faceTrims)
+        sec.push_back ({ 112, [&] (float x) {
+            caption (x, 106, "INPUT GAIN");
+            addFlatKnob (pTrimIn, { x + 40, t + 92 }, 20, "");
+            inMeter = rf (x + 72, t + 30, 22, 108);
+        } });
+    if (model == Model::Opto2A)
+    {
+        sec.push_back ({ 96, [&] (float x) { caption (x, 96, "MIX"); addFlatKnob (pMix, { x + 48, t + 92 }, 22, ""); } });
+        sec.push_back ({ 110, [&] (float x) { caption (x, 110, "EMPHASIS (R37)"); addFlatKnob (pEmphasis, { x + 55, t + 92 }, 22, ""); } });
+    }
+    sec.push_back ({ 166, [&] (float x) {
+        caption (x, 166, "LIMITER");
+        buttons.push_back ({ rf (x + 14, t + 32, 56, 24), pLimOn, 1, true, "ON" });
+        addFlatKnob (pLimCeil, { x + 114, t + 98 }, 20, "THRESHOLD");
+    } });
+    sec.push_back ({ 212, [&] (float x) {
+        caption (x, 212, "DISTORTION");
+        addFlatButtons (pDist, rf (x + 12, t + 32, 188, 24), { "OFF", "SOFT", "HARD", "CLIP" }, { 0, 1, 2, 3 });
+    } });
+    sec.push_back ({ 308, [&] (float x) {
+        caption (x, 308, "SIDE CHAIN");
+        addFlatButtons (pScExt, rf (x + 12, t + 32, 132, 24), { "INTERNE", "EXTERNE" }, { 0, 1 });
+        addFlatButtons (pScFilt, rf (x + 152, t + 32, 148, 24), { "OFF", "HP", "LP", "BP" }, { 0, 1, 2, 3 });
+        addFlatKnob (pScFreq, { x + 48, t + 104 }, 18, "FREQUENCY");
+        addFlatKnob (pScHpf, { x + 128, t + 104 }, 18, "HPF");
+        if (usesLink (model)) addFlatKnob (pLink, { x + 204, t + 104 }, 18, "LINK");
+        buttons.push_back ({ rf (x + 240, t + 92, 60, 24), pScListen, 1, true, "LISTEN" });
+    } });
+    float used = 0;
+    for (auto& q : sec) used += q.w;
+    const float outW = faceTrims ? 0.0f : 110.0f;
+    const float graphW = (float) logicalWidth - used - outW;
+    sec.push_back ({ graphW, [&, graphW] (float x) {
+        caption (x, graphW, "GRAPH");
+        graphBox = rf (x + (graphW - 160) / 2, t + 26, 160, 116);
+    } });
+    if (! faceTrims)
+        sec.push_back ({ outW, [&] (float x) {
+            caption (x, 106, "OUTPUT GAIN");
+            outMeter = rf (x + 16, t + 30, 22, 108);
+            addFlatKnob (pTrimOut, { x + 70, t + 92 }, 20, "");
+        } });
 
-    caption (118, 150, "LIMITER");
-    buttons.push_back ({ rf (126, t + 32, 56, 24), pLimOn, 1, true, "ON" });
-    addFlatKnob (pLimCeil, { 226, t + 98 }, 20, "THRESHOLD");
-
-    caption (284, 200, "DISTORTION");
-    addFlatButtons (pDist, rf (290, t + 32, 188, 24), { "OFF", "SOFT", "HARD", "CLIP" }, { 0, 1, 2, 3 });
-
-    caption (496, 300, "SIDE CHAIN");
-    addFlatButtons (pScExt, rf (502, t + 32, 132, 24), { "INTERNE", "EXTERNE" }, { 0, 1 });
-    addFlatButtons (pScFilt, rf (642, t + 32, 148, 24), { "OFF", "HP", "LP", "BP" }, { 0, 1, 2, 3 });
-    addFlatKnob (pScFreq, { 538, t + 104 }, 18, "FREQUENCY");
-    addFlatKnob (pScHpf, { 618, t + 104 }, 18, "HPF");
-    if (usesLink (model)) addFlatKnob (pLink, { 694, t + 104 }, 18, "LINK");
-    buttons.push_back ({ rf (730, t + 92, 60, 24), pScListen, 1, true, "LISTEN" });
-
-    caption (802, 172, "GRAPH");
-    graphBox = rf (808, t + 26, 160, 116);
-
-    caption (980, 100, "OUTPUT GAIN");
-    outMeter = rf (992, t + 30, 22, 108);
-    addFlatKnob (pTrimOut, { 1046, t + 92 }, 20, "");
+    float x = 0;
+    for (size_t i = 0; i < sec.size(); ++i)
+    {
+        if (i > 0) dividers.push_back (x);
+        sec[i].build (x);
+        x += sec[i].w;
+    }
 }
 
 // ================= Valeurs =================
@@ -231,6 +344,12 @@ void FacadeView::setPos (const Knob& k, float pos)
 juce::String FacadeView::textOf (int p) const
 {
     const Values v = proc.values();
+    if (model == Model::Opto2A && p == pThreshold)
+        return "Peak reduction " + juce::String (juce::roundToInt (-v[pThreshold] / 0.6f)) + juce::String::fromUTF8 ("  ·  seuil ")
+             + SimpleView::valueText (model, v, pThreshold);
+    if (model == Model::Opto2A && p == pOutput)
+        return "Gain " + juce::String (juce::roundToInt ((v[pOutput] + 40.0f) / 0.8f)) + juce::String::fromUTF8 ("  ·  ")
+             + SimpleView::valueText (model, v, pOutput);
     if (model == Model::FET76 && p == pThreshold)
         return "Input " + juce::String (juce::roundToInt (-v[pThreshold])) + juce::String::fromUTF8 ("  ·  seuil ")
              + SimpleView::valueText (model, v, pThreshold);
@@ -249,6 +368,7 @@ bool FacadeView::lit (const Button& b) const
         case 1: return (int) model == (int) b.value;
         case 2: return proc.vuMode == (int) b.value;
         case 3: return proc.stripOpen;
+        case 7: return proc.value (pEmphasis) > 0.5f;
         case 4:
         {
             if (proc.value (pFetAll) >= 0.5f) return true;
@@ -304,6 +424,14 @@ void FacadeView::mouseDown (const juce::MouseEvent& e)
             rebuild();
             if (onSizeChange) onSizeChange();
             return;
+        case 6: proc.vuMode = (proc.vuMode + 1) % 3; break;
+        case 7:
+        {
+            const float e = proc.value (pEmphasis);
+            if (e > 0.5f) { lastEmph = e; proc.setValue (pEmphasis, 0.0f); }
+            else proc.setValue (pEmphasis, lastEmph);
+            break;
+        }
         case 4:
             proc.setValue (pRatio, b.value);
             proc.setValue (pFetAll, 0.0f);   // comme sur l'original : une touche de ratio relâche les autres
@@ -468,12 +596,13 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
 void FacadeView::paintButton (juce::Graphics& g, const Button& b, bool hot)
 {
     const bool on = lit (b);
-    if (b.action == 3) return;   // poignée du bandeau : dessinée avec le bandeau
+    if (b.action == 3 || b.invisible) return;   // poignée du bandeau : dessinée avec le bandeau
     if (b.spriteOff.isNotEmpty())
     {
         const auto im = look::image (on ? b.spriteOn : b.spriteOff);
         if (im.isValid())
             g.drawImage (im, b.r, juce::RectanglePlacement::stretchToFit);
+        if (b.text.isEmpty()) return;   // inverseur : l'image suffit
         if (hot)
         {
             g.setColour (juce::Colours::white.withAlpha (0.10f));
@@ -494,25 +623,69 @@ void FacadeView::paintButton (juce::Graphics& g, const Button& b, bool hot)
     g.drawFittedText (b.text, b.r.reduced (3, 0).toNearestInt(), juce::Justification::centred, 1, 0.7f);
 }
 
-void FacadeView::paintFetVu (juce::Graphics& g)
+void FacadeView::paintVu (juce::Graphics& g)
 {
-    const auto pivot = img (625, 532);
-    const float a = rad (vuAngle (vuDb));
-    const auto p0 = pivot.getPointOnCircumference (S (44), a), p1 = pivot.getPointOnCircumference (S (162), a);
-    g.setColour (juce::Colours::black.withAlpha (0.18f));
-    g.drawLine ({ p0.translated (S (3), S (4)), p1.translated (S (3), S (4)) }, S (3));
-    juce::Path n;
-    n.startNewSubPath (p0);
-    n.lineTo (p1);
-    g.setColour (juce::Colour (0xff1c1712));
-    g.strokePath (n, juce::PathStrokeType (S (3.2f), juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-    if (proc.value (pLimOn) >= 0.5f)
+    if (vu.db.empty()) return;
     {
-        const auto t = img (692, 331);
+        juce::Graphics::ScopedSaveState st (g);
+        if (! vu.clip.isEmpty()) g.reduceClipRegion (vu.clip);
+        const float a = rad (vuAngle (vuDb));
+        const auto p0 = vu.pivot.getPointOnCircumference (vu.r0, a), p1 = vu.pivot.getPointOnCircumference (vu.r1, a);
+        g.setColour (juce::Colours::black.withAlpha (0.18f));
+        g.drawLine ({ p0.translated (vu.w, vu.w * 1.3f), p1.translated (vu.w, vu.w * 1.3f) }, vu.w);
+        juce::Path n;
+        n.startNewSubPath (p0);
+        n.lineTo (p1);
+        g.setColour (juce::Colour (0xff1c1712));
+        g.strokePath (n, juce::PathStrokeType (vu.w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+    if (! vu.modeText.isEmpty())
+    {
+        const char* t[] { "GAIN REDUCTION", "INPUT", "OUTPUT" };
+        g.setColour (juce::Colour (0x992a2216));
+        g.setFont (look::font (S (16), 700));
+        g.drawText (t[juce::jlimit (0, 2, proc.vuMode)], vu.modeText, juce::Justification::centred);
+    }
+    if (proc.value (pLimOn) >= 0.5f && ! vu.limText.isEmpty())
+    {
         g.setColour (limLvl < -0.1f ? juce::Colour (0xffc8321e) : juce::Colour (0x802a2216));
         g.setFont (look::font (S (17), 700));
-        g.drawText ("LIMIT " + juce::String (limLvl, 1), rf (t.x, t.y, S (118), S (20)), juce::Justification::centredRight);
+        g.drawText ("LIMIT " + juce::String (limLvl, 1), vu.limText, juce::Justification::centredRight);
+    }
+}
+
+void FacadeView::paintFaceMeter (juce::Graphics& g, juce::Rectangle<float> r, const float* lvl)
+{
+    // mesure de la façade : fond opaque (recouvre les barres imprimées), échelle de l'image
+    auto yOf = [&] (float db)
+    {
+        const auto& m = meterScale;
+        if (db >= m.front().first) return m.front().second;
+        for (size_t i = 0; i + 1 < m.size(); ++i)
+            if (db >= m[i + 1].first)
+                return m[i].second + (db - m[i].first) / (m[i + 1].first - m[i].first) * (m[i + 1].second - m[i].second);
+        return m.back().second;
+    };
+    g.setColour (juce::Colour (0xff070707));
+    g.fillRect (r);
+    const float gap = r.getWidth() * 0.08f, w = (r.getWidth() - 3 * gap) / 2;
+    for (int c = 0; c < 2; ++c)
+    {
+        const auto bar = juce::Rectangle<float> (r.getX() + gap + (float) c * (w + gap), r.getY(), w, r.getHeight());
+        const float top = yOf (lvl[c]);
+        if (lvl[c] <= -60.0f || top >= bar.getBottom()) continue;
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2fbf1a), 0, yOf (-60), juce::Colour (0xffe8e81c), 0, yOf (-12), false));
+        g.fillRect (bar.withTop (juce::jmax (top, yOf (-12))));
+        if (top < yOf (-12))
+        {
+            g.setColour (juce::Colour (0xffe8a01c));
+            g.fillRect (bar.withTop (juce::jmax (top, yOf (0))).withBottom (yOf (-12)));
+        }
+        if (top < yOf (0))
+        {
+            g.setColour (juce::Colour (0xffe0321e));
+            g.fillRect (bar.withTop (top).withBottom (yOf (0)));
+        }
     }
 }
 
@@ -599,15 +772,15 @@ void FacadeView::paintStrip (juce::Graphics& g)
     g.fillRect (body);
     g.setColour (col::tabLine);
     g.drawHorizontalLine ((int) body.getY(), 0, (float) logicalWidth);
-    for (float x : { 112.0f, 278.0f, 490.0f, 798.0f, 976.0f })
+    for (float x : dividers)
         g.drawVerticalLine ((int) x, body.getY() + 8, body.getBottom() - 8);
 
     g.setColour (col::label);
     g.setFont (look::font (11.5f, 700));
     for (auto& [r, t] : captions) g.drawText (t, r, juce::Justification::centred);
 
-    paintLevel (g, inMeter, inLvl);
-    paintLevel (g, outMeter, outLvl);
+    if (! inMeter.isEmpty()) paintLevel (g, inMeter, inLvl);
+    if (! outMeter.isEmpty()) paintLevel (g, outMeter, outLvl);
     paintGraph (g, graphBox);
 }
 
@@ -618,9 +791,39 @@ void FacadeView::paint (juce::Graphics& g)
     if (bg.isValid())
         g.drawImage (bg, rf (0, (float) tabsH, (float) logicalWidth, (float) fh), juce::RectanglePlacement::stretchToFit);
 
+    paintVu (g);
+    if (faceTrims)
+    {
+        paintFaceMeter (g, faceInMeter, inLvl);
+        paintFaceMeter (g, faceOutMeter, outLvl);
+    }
+    if (! tubeGlow.isOrigin())
+    {
+        // la lampe s'éclaire un peu plus avec le niveau de sortie
+        const float k = juce::jlimit (0.0f, 1.0f, (juce::jmax (outLvl[0], outLvl[1]) + 40.0f) / 40.0f);
+        const float R = S (70);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffa030).withAlpha (0.28f * k), tubeGlow.x, tubeGlow.y,
+                                                 juce::Colour (0x00ffa030), tubeGlow.x + R, tubeGlow.y, true));
+        g.fillEllipse (tubeGlow.x - R, tubeGlow.y - R * 1.4f, 2 * R, 2.8f * R);
+    }
+    if (! ledBox.isEmpty())
+    {
+        const bool on = proc.value (pEmphasis) > 0.5f;
+        const auto c = ledBox.getCentre();
+        if (on)
+        {
+            const float R = ledBox.getWidth() * 1.3f;
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0x90ffa020), c.x, c.y, juce::Colour (0x00ffa020), c.x + R, c.y, true));
+            g.fillEllipse (c.x - R, c.y - R, 2 * R, 2 * R);
+        }
+        g.setColour (juce::Colour (0xff6b5a44));
+        g.fillEllipse (ledBox.expanded (S (2.5f)));
+        g.setGradientFill (on ? juce::ColourGradient (juce::Colour (0xfffff4c0), c.x, c.y, juce::Colour (0xffff8a10), c.x + ledBox.getWidth() * 0.5f, c.y, true)
+                              : juce::ColourGradient (juce::Colour (0xff6a3a12), c.x - S (3), c.y - S (3), juce::Colour (0xff2a1606), c.x + ledBox.getWidth() * 0.5f, c.y, true));
+        g.fillEllipse (ledBox);
+    }
     if (model == Model::FET76)
     {
-        paintFetVu (g);
 
         // médaillon de Pistache
         if (! logoBox.isEmpty())

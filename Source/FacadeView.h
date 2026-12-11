@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -55,13 +55,15 @@ private:
         float value;
         bool toggle;
         juce::String text;
-        int action = 0;                 // 1 modèle, 2 vu-mètre, 3 bandeau, 4 ratio du FET, 5 vue Graph
+        int action = 0;                 // 1 modèle, 2 vu-mètre, 3 bandeau, 4 ratio du FET, 6 vu-mètre suivant, 7 emphasis on/off
         juce::String spriteOff, spriteOn; // vide : bouton plat
+        bool invisible = false;         // zone cliquable seulement
     };
 
     void timerCallback() override;
     void rebuild();
     void buildFet76();
+    void buildOpto2A();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -75,7 +77,9 @@ private:
     juce::String textOf (int param) const;
     void paintKnob (juce::Graphics&, const Knob&, bool hot);
     void paintButton (juce::Graphics&, const Button&, bool hot);
-    void paintFetVu (juce::Graphics&);
+    void paintVu (juce::Graphics&);
+    float vuAngle (float db) const;
+    void paintFaceMeter (juce::Graphics&, juce::Rectangle<float>, const float* lvl);
     void paintStrip (juce::Graphics&);
     void paintGraph (juce::Graphics&, juce::Rectangle<float>);
     void paintLevel (juce::Graphics&, juce::Rectangle<float>, const float* lvl);
@@ -88,6 +92,24 @@ private:
     std::vector<Button> buttons;
     std::vector<std::pair<juce::Rectangle<float>, juce::String>> captions;
     juce::Rectangle<float> logoBox, graphBox, inMeter, outMeter;
+
+    // vu-mètre de la façade : graduations relevées sur l'image (dB -> degrés depuis la verticale)
+    struct Vu
+    {
+        std::vector<float> db, deg;
+        juce::Point<float> pivot;
+        float r0 = 0, r1 = 0, w = 3, minDeg = -60, maxDeg = 60, degPerDbOver = 6;
+        juce::Path clip;
+        juce::Rectangle<float> limText, modeText;
+        bool cyclesModes = false;       // pas de touches METER : un clic sur le cadran change la mesure
+    } vu;
+    bool faceTrims = false;             // gains d'entrée / sortie et leurs mesures sur la façade
+    juce::Rectangle<float> faceInMeter, faceOutMeter;
+    std::vector<std::pair<float, float>> meterScale;   // dB -> y (vue) des mesures de la façade
+    juce::Rectangle<float> ledBox;
+    juce::Point<float> tubeGlow;
+    float lastEmph = 50.0f;
+    std::vector<float> dividers;
 
     int hoverKnob = -1, hoverButton = -1, dragKnob = -1;
     float dragPos = 0, lastY = 0;
