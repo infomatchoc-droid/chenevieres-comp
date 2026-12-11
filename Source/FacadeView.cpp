@@ -81,10 +81,12 @@ void FacadeView::rebuild()
     vu = {};
     faceTrims = false;
     faceInMeter = faceOutMeter = logoBox = ledBox = {};
+    ledFollowsGr = false;
     meterScale.clear();
     tubeGlow = {};
     if (model == Model::FET76) buildFet76();
     if (model == Model::Opto2A) buildOpto2A();
+    if (model == Model::Opto3A) buildOpto3A();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -245,6 +247,87 @@ void FacadeView::buildOpto2A()
     }
 }
 
+void FacadeView::buildOpto3A()
+{
+    bg = look::image ("opto3a_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 112.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float rClick, float a0, float sweep, Style st,
+                    std::function<float (float)> toVal, std::function<float (float)> toPos)
+    {
+        knobs.push_back ({ param, img (x, y), S (rClick), a0, sweep, std::move (toVal), std::move (toPos), st });
+        return &knobs.back();
+    };
+    auto logMap = [] (float lo, float hi)
+    {
+        return std::pair<std::function<float (float)>, std::function<float (float)>> {
+            [lo, hi] (float p) { return lo * std::pow (hi / lo, p); },
+            [lo, hi] (float v) { return std::log (juce::jlimit (lo, hi, v) / lo) / std::log (hi / lo); } };
+    };
+
+    // GAIN : −20 à +20 dB ; PEAK REDUCTION : 0…100 -> seuil 0 à −60 dB ; MIX : 0 à 100 %
+    auto* gain = add (pOutput, 262, 733, 96, 229, 262, Style::FetBig,
+                      [] (float p) { return 40.0f * p - 20.0f; }, [] (float v) { return (v + 20.0f) / 40.0f; });
+    auto* peak = add (pThreshold, 628, 735, 98, 225, 270, Style::FetBig,
+                      [] (float p) { return -60.0f * p; }, [] (float v) { return -v / 60.0f; });
+    auto* mix = add (pMix, 1002, 728, 90, 225, 270, Style::FetBig,
+                     [] (float p) { return 100.0f * p; }, [] (float v) { return v / 100.0f; });
+    gain->p0 = S (14); gain->p1 = S (80);
+    peak->p0 = S (14); peak->p1 = S (84);
+    mix->p0 = S (14); mix->p1 = S (74);
+    for (auto* k : { gain, peak, mix }) k->pw = S (9);
+
+    // ATTACK, RELEASE, RATIO (échelles logarithmiques)
+    auto [aTo, aFrom] = logMap (0.5f, 10.0f);
+    auto [rTo, rFrom] = logMap (0.5f, 5.0f);
+    auto [qTo, qFrom] = logMap (3.0f, 40.0f);
+    auto* att = add (pOptAttack, 429, 1068, 52, 225, 270, Style::FetSmall, aTo, aFrom);
+    auto* rel = add (pOptRelease, 663, 1063, 52, 225, 270, Style::FetSmall, rTo, rFrom);
+    auto* rat = add (pOptRatio, 885, 1065, 52, 225, 270, Style::FetSmall, qTo, qFrom);
+    for (auto* k : { att, rel, rat }) { k->p0 = S (8); k->p1 = S (44); k->pw = S (6); }
+
+    // COMP / LIMIT : levier en haut ou en bas
+    {
+        Button b { rect (171, 1046, 245, 1120), pLimit, 1, true, "" };
+        b.spriteOff = "opto3a_tog_comp_a.png"; b.spriteOn = "opto3a_tog_comp_b.png";
+        buttons.push_back (b);
+        Button c { rect (170, 998, 246, 1030), pLimit, 0, false, "" }; c.invisible = true; buttons.push_back (c);
+        Button d { rect (170, 1134, 246, 1164), pLimit, 1, false, "" }; d.invisible = true; buttons.push_back (d);
+    }
+    // EMPHASIS : levier penché vers OFF ou vers ON
+    {
+        Button e { rect (1073, 1036, 1173, 1136), pEmphasis, 1, false, "" };
+        e.action = 7; e.spriteOff = "opto3a_tog_emph_b.png"; e.spriteOn = "opto3a_tog_emph_a.png";
+        buttons.push_back (e);
+        Button f { rect (1070, 1000, 1180, 1030), pEmphasis, 1, false, "" }; f.action = 7; f.invisible = true; buttons.push_back (f);
+        Button g2 { rect (1070, 1130, 1180, 1158), pEmphasis, 1, false, "" }; g2.action = 7; g2.invisible = true; buttons.push_back (g2);
+    }
+    // voyant : s'allume avec la réduction de gain
+    ledBox = rect (68, 1061, 112, 1105);
+    ledFollowsGr = true;
+    tubeGlow = img (207, 388);
+
+    // vu-mètre : cercle de l'échelle relevé sur l'image (centre 629,2 ; 647,3)
+    vu.db = { -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 };
+    vu.deg = { -29.8f, -21.0f, -14.9f, -9.3f, -1.1f, 3.4f, 7.8f, 13.4f, 19.2f, 25.8f, 31.4f };
+    vu.pivot = img (629.2f, 647.3f);
+    vu.r0 = S (205); vu.r1 = S (380); vu.w = S (3.6f);
+    vu.minDeg = -34; vu.maxDeg = 35; vu.degPerDbOver = 5.6f;
+    vu.clip.addRoundedRectangle (rect (386, 243, 872, 433), S (26));
+    vu.modeText = rect (690, 398, 852, 424);
+    vu.limText = rect (404, 398, 560, 424);
+    vu.cyclesModes = true;
+    {
+        Button v { rect (386, 243, 872, 433), -1, 0, false, "" }; v.action = 6; v.invisible = true;
+        buttons.push_back (v);
+    }
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -289,23 +372,29 @@ void FacadeView::buildStrip (float y)
         sec.push_back ({ 96, [&] (float x) { caption (x, 96, "MIX"); addFlatKnob (pMix, { x + 48, t + 92 }, 22, ""); } });
         sec.push_back ({ 110, [&] (float x) { caption (x, 110, "EMPHASIS (R37)"); addFlatKnob (pEmphasis, { x + 55, t + 92 }, 22, ""); } });
     }
-    sec.push_back ({ 166, [&] (float x) {
-        caption (x, 166, "LIMITER");
-        buttons.push_back ({ rf (x + 14, t + 32, 56, 24), pLimOn, 1, true, "ON" });
-        addFlatKnob (pLimCeil, { x + 114, t + 98 }, 20, "THRESHOLD");
+    if (model == Model::Opto3A)
+        sec.push_back ({ 150, [&] (float x) {
+            caption (x, 150, "EMPHASIS  /  HF ROLLOFF");
+            addFlatKnob (pEmphasis, { x + 44, t + 98 }, 20, "AMOUNT");
+            buttons.push_back ({ rf (x + 88, t + 86, 52, 24), pHfRolloff, 1, true, "ROLLOFF" });
+        } });
+    sec.push_back ({ 140, [&] (float x) {
+        caption (x, 140, "LIMITER");
+        buttons.push_back ({ rf (x + 12, t + 32, 56, 24), pLimOn, 1, true, "ON" });
+        addFlatKnob (pLimCeil, { x + 96, t + 98 }, 20, "THRESHOLD");
     } });
-    sec.push_back ({ 212, [&] (float x) {
-        caption (x, 212, "DISTORTION");
-        addFlatButtons (pDist, rf (x + 12, t + 32, 188, 24), { "OFF", "SOFT", "HARD", "CLIP" }, { 0, 1, 2, 3 });
+    sec.push_back ({ 176, [&] (float x) {
+        caption (x, 176, "DISTORTION");
+        addFlatButtons (pDist, rf (x + 12, t + 32, 152, 24), { "OFF", "SOFT", "HARD", "CLIP" }, { 0, 1, 2, 3 });
     } });
-    sec.push_back ({ 308, [&] (float x) {
-        caption (x, 308, "SIDE CHAIN");
-        addFlatButtons (pScExt, rf (x + 12, t + 32, 132, 24), { "INTERNE", "EXTERNE" }, { 0, 1 });
-        addFlatButtons (pScFilt, rf (x + 152, t + 32, 148, 24), { "OFF", "HP", "LP", "BP" }, { 0, 1, 2, 3 });
-        addFlatKnob (pScFreq, { x + 48, t + 104 }, 18, "FREQUENCY");
-        addFlatKnob (pScHpf, { x + 128, t + 104 }, 18, "HPF");
-        if (usesLink (model)) addFlatKnob (pLink, { x + 204, t + 104 }, 18, "LINK");
-        buttons.push_back ({ rf (x + 240, t + 92, 60, 24), pScListen, 1, true, "LISTEN" });
+    sec.push_back ({ 282, [&] (float x) {
+        caption (x, 282, "SIDE CHAIN");
+        addFlatButtons (pScExt, rf (x + 12, t + 32, 122, 24), { "INTERNE", "EXTERNE" }, { 0, 1 });
+        addFlatButtons (pScFilt, rf (x + 140, t + 32, 130, 24), { "OFF", "HP", "LP", "BP" }, { 0, 1, 2, 3 });
+        addFlatKnob (pScFreq, { x + 46, t + 104 }, 18, "FREQUENCY");
+        addFlatKnob (pScHpf, { x + 118, t + 104 }, 18, "HPF");
+        if (usesLink (model)) addFlatKnob (pLink, { x + 184, t + 104 }, 18, "LINK");
+        buttons.push_back ({ rf (x + 214, t + 92, 56, 24), pScListen, 1, true, "LISTEN" });
     } });
     float used = 0;
     for (auto& q : sec) used += q.w;
@@ -313,7 +402,8 @@ void FacadeView::buildStrip (float y)
     const float graphW = (float) logicalWidth - used - outW;
     sec.push_back ({ graphW, [&, graphW] (float x) {
         caption (x, graphW, "GRAPH");
-        graphBox = rf (x + (graphW - 160) / 2, t + 26, 160, 116);
+        const float gw = juce::jmin (180.0f, graphW - 16);
+        graphBox = rf (x + (graphW - gw) / 2, t + 26, gw, 116);
     } });
     if (! faceTrims)
         sec.push_back ({ outW, [&] (float x) {
@@ -350,6 +440,16 @@ juce::String FacadeView::textOf (int p) const
     if (model == Model::Opto2A && p == pOutput)
         return "Gain " + juce::String (juce::roundToInt ((v[pOutput] + 40.0f) / 0.8f)) + juce::String::fromUTF8 ("  ·  ")
              + SimpleView::valueText (model, v, pOutput);
+    if (p == pOptAttack) return juce::String (v[p], v[p] < 10.0f ? 1 : 0) + " ms";
+    if (p == pOptRelease) return juce::String (v[p], 2) + " s";
+    if (p == pOptRatio)
+    {
+        if (v.on (pLimit)) return juce::String::fromUTF8 ("LIMIT (vers 50:1)");
+        return v[p] >= 39.5f ? juce::String::fromUTF8 ("\xe2\x88\x9e : 1") : juce::String (v[p], v[p] < 10 ? 1 : 0) + " : 1";
+    }
+    if (model == Model::Opto3A && p == pThreshold)
+        return "Peak reduction " + juce::String (juce::roundToInt (-v[pThreshold] / 0.6f)) + juce::String::fromUTF8 ("  ·  seuil ")
+             + SimpleView::valueText (model, v, pThreshold);
     if (model == Model::FET76 && p == pThreshold)
         return "Input " + juce::String (juce::roundToInt (-v[pThreshold])) + juce::String::fromUTF8 ("  ·  seuil ")
              + SimpleView::valueText (model, v, pThreshold);
@@ -808,19 +908,29 @@ void FacadeView::paint (juce::Graphics& g)
     }
     if (! ledBox.isEmpty())
     {
-        const bool on = proc.value (pEmphasis) > 0.5f;
+        const float k = ledFollowsGr ? juce::jlimit (0.0f, 1.0f, -grLvl / 8.0f) : (proc.value (pEmphasis) > 0.5f ? 1.0f : 0.0f);
+        const bool on = k > 0.05f;
         const auto c = ledBox.getCentre();
         if (on)
         {
             const float R = ledBox.getWidth() * 1.3f;
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0x90ffa020), c.x, c.y, juce::Colour (0x00ffa020), c.x + R, c.y, true));
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffa020).withAlpha (0.56f * k), c.x, c.y, juce::Colour (0x00ffa020), c.x + R, c.y, true));
             g.fillEllipse (c.x - R, c.y - R, 2 * R, 2 * R);
         }
-        g.setColour (juce::Colour (0xff6b5a44));
-        g.fillEllipse (ledBox.expanded (S (2.5f)));
-        g.setGradientFill (on ? juce::ColourGradient (juce::Colour (0xfffff4c0), c.x, c.y, juce::Colour (0xffff8a10), c.x + ledBox.getWidth() * 0.5f, c.y, true)
-                              : juce::ColourGradient (juce::Colour (0xff6a3a12), c.x - S (3), c.y - S (3), juce::Colour (0xff2a1606), c.x + ledBox.getWidth() * 0.5f, c.y, true));
+        if (! ledFollowsGr)
+        {
+            g.setColour (juce::Colour (0xff6b5a44));
+            g.fillEllipse (ledBox.expanded (S (2.5f)));
+        }
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff6a3a12), c.x - S (3), c.y - S (3), juce::Colour (0xff2a1606), c.x + ledBox.getWidth() * 0.5f, c.y, true));
         g.fillEllipse (ledBox);
+        if (on)
+        {
+            juce::Graphics::ScopedSaveState st (g);
+            g.setOpacity (k);
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffff4c0), c.x, c.y, juce::Colour (0xffff8a10), c.x + ledBox.getWidth() * 0.5f, c.y, true));
+            g.fillEllipse (ledBox);
+        }
     }
     if (model == Model::FET76)
     {

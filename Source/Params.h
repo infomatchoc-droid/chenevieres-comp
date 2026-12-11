@@ -53,6 +53,9 @@ enum P : int
     pZenerMode,   // Zener-X : Comp 1, Comp 2, Limit
     pBehavior,    // RC-Ren : Electro, Opto
     pCharacter,   // RC-Ren : Warm, Smooth
+    pOptAttack,   // Opto-3A (façade) : attaque, 0,5 à 10 ms
+    pOptRelease,  // Opto-3A (façade) : release lente, 0,5 à 5 s
+    pOptRatio,    // Opto-3A (façade) : ratio en COMP, 3:1 à l'infini (40 = ∞)
     numParams
 };
 
@@ -125,6 +128,9 @@ inline const ParamSpec& spec (int p)
         { "zenermode",  "Zener mode",   Kind::Choice, 0, 2, 2, 0, "Comp 1|Comp 2|Limit", "" },
         { "behavior",   "Behavior",     Kind::Choice, 0, 1, 0, 0, "Electro|Opto", "" },
         { "character",  "Character",    Kind::Choice, 0, 1, 0, 0, "Warm|Smooth", "" },
+        { "optattack",  "Opto attack",  Kind::Float,  0.5f, 10.0f, 1.5f, 2.24f, nullptr, "ms" },
+        { "optrelease", "Opto release", Kind::Float,  0.5f, 5.0f, 1.7f, 1.58f, nullptr, "s" },
+        { "optratio",   "Opto ratio",   Kind::Float,  3.0f, 40.0f, 3.5f, 11.0f, nullptr, ":1" },
     }};
     return t[(std::size_t) p];
 }

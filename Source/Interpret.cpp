@@ -127,12 +127,14 @@ Eff interpret (Model m, const Values& v)
                 // transistors ; attaque 1,5 ms ou moins (plus lente sur les petits transitoires) ; release 60 ms pour
                 // 50 % puis 0,5 à 5 s selon la durée de compression ; Limit : ratio qui approche 50:1 ;
                 // < 0,3 % de distorsion ; genou doux, seuil fixe.
-                e.ratio = limit ? 40.0f : 3.5f;
+                // ATTACK, RELEASE et RATIO de la façade : leurs valeurs par défaut (1,5 ms, 1,7 s, 3,5:1) sont la fiche ;
+                // en LIMIT, le ratio reste celui de l'appareil (vers 50:1)
+                e.ratio = limit ? 40.0f : clampf (v[pOptRatio], 3.0f, 40.0f);
                 e.kneeDb = limit ? 4.0f : 12.0f;
-                e.attackMs = 1.5f;
-                e.attackSmallMs = 6.0f;
+                e.attackMs = clampf (v[pOptAttack], 0.5f, 10.0f);
+                e.attackSmallMs = 4.0f * e.attackMs;
                 e.releaseMs = 30.0f;
-                e.releaseSlowMs = 1700.0f;   // retour complet en 0,5 à 5 s
+                e.releaseSlowMs = 1000.0f * clampf (v[pOptRelease], 0.5f, 5.0f);   // retour complet en 0,5 à 5 s
                 e.sat = Sat::Transformer; e.satDrive = 0.4f;
                 if (v.on (pHfRolloff)) e.outLpfHz = 12000.0f;
             }

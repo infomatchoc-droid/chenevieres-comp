@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -64,6 +64,7 @@ private:
     void rebuild();
     void buildFet76();
     void buildOpto2A();
+    void buildOpto3A();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -107,6 +108,7 @@ private:
     juce::Rectangle<float> faceInMeter, faceOutMeter;
     std::vector<std::pair<float, float>> meterScale;   // dB -> y (vue) des mesures de la façade
     juce::Rectangle<float> ledBox;
+    bool ledFollowsGr = false;          // voyant : réduction de gain (sinon EMPHASIS)
     juce::Point<float> tubeGlow;
     float lastEmph = 50.0f;
     std::vector<float> dividers;

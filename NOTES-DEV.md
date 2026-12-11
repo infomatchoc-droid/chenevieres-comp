@@ -191,3 +191,9 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
   media.uaudio.com/support/manuals/dd/Valley People Dyna-mite Manual.pdf). Un même circuit qui passe d'un mode à
   l'autre : porte, expandeur, limiteur, ducking, dé-esseur (sidechain filtré), avec détection crête / RMS. À étudier
   comme un modèle de plus ou comme des modes du moteur. Pas de nom de marque dans le plugin.
+
+## Façades (FacadeView)
+- FET-76, Opto-2A, Opto-3A : fond = maquette nettoyée (tools/facades/clean_*.py), commandes dessinées par le code.
+- Opto-3A : ATTACK / RELEASE / RATIO de la façade = nouveaux paramètres optattack (1,5 ms), optrelease (1,7 s),
+  optratio (3,5:1) ; leurs valeurs par défaut sont celles de la fiche. En LIMIT, le ratio reste ~40:1 (bouton RATIO ignoré).
+- FET-76 : KNEE = décalage autour de la courbe d'origine (6 dB = fiche).
