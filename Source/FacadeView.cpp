@@ -101,6 +101,7 @@ void FacadeView::rebuild()
     if (model == Model::ZenerX) buildZenerX();
     if (model == Model::ProCX) buildProCX();
     if (model == Model::RCRen) buildRCRen();
+    if (model == Model::RCVox) buildRCVox();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -1557,6 +1558,78 @@ void FacadeView::buildRCRen()
     };
 }
 
+void FacadeView::buildRCVox()
+{
+    bg = look::image ("rcvox_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 255.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, std::function<float (float)> toVal, std::function<float (float)> toPos)
+    {
+        Knob k { param, img (x, y), S (100), 225, 270, std::move (toVal), std::move (toPos), Style::FetRing };
+        k.ringR = S (93); k.ringCol = juce::Colour (0xffe2b4ff); k.trackCol = juce::Colour (0xff3a2352); k.glow = true;
+        k.p0 = S (26); k.p1 = S (80); k.pw = S (11);
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    // COMPRESS : de 0 (MIN) à −36 dB (MAX) ; GAIN : −12 à +12 dB ; MIX : DRY à WET
+    add (pThreshold, 352.5f, 921.5f, [] (float p) { return -36.0f * p; }, [] (float v) { return -v / 36.0f; });
+    add (pOutput, 635.5f, 922.5f, [] (float p) { return -12.0f + 24.0f * p; }, [] (float v) { return (v + 12.0f) / 24.0f; });
+    add (pMix, 915.5f, 921.5f, [] (float p) { return 100.0f * p; }, [] (float v) { return v / 100.0f; });
+
+    faceInMeter = rect (108, 536, 168, 1006);
+    faceOutMeter = rect (1136, 536, 1196, 1006);
+    for (auto [db, y] : { std::pair<float, float> { 6, 541 }, { 0, 590 }, { -6, 638 }, { -12, 688 }, { -18, 737 },
+                          { -24, 786 }, { -36, 858 }, { -48, 928 }, { -60, 1000 } })
+        meterScale.push_back ({ db, img (0, y).y });
+
+    const char* names[] { "FAST", "SMOOTH", "NATURAL" };
+    const float sx[4] { 302, 500, 740, 956 };
+    for (int i = 0; i < 3; ++i)
+    {
+        Button b { rect (sx[i], 1110, sx[i + 1], 1176), pVoxMode, (float) i, false, names[i] };
+        b.look = 5;
+        buttons.push_back (b);
+    }
+
+    vu.db = { -30, -20, -10, -5, -3, -1, 0 };
+    vu.deg = { -31.8f, -19.2f, -5.6f, 5.4f, 15.4f, 24.9f, 32.8f };
+    vu.pivot = img (630.0f, 1034.4f);
+    vu.r0 = S (360); vu.r1 = S (458); vu.w = S (5.0f);
+    vu.needleCol = juce::Colour (0xfff6f0ff);
+    vu.minDeg = -34; vu.maxDeg = 34; vu.degPerDbOver = 2.0f;
+    vu.clip.addRoundedRectangle (rect (292, 470, 963, 710), S (30));
+    vu.limText = rect (320, 670, 470, 696);
+    vu.modeText = rect (480, 672, 780, 700);
+    vu.modeTextAltOnly = true;
+    vu.cyclesModes = true;
+    {
+        Button v { rect (292, 470, 963, 710), -1, 0, false, "" }; v.action = 6; v.invisible = true;
+        buttons.push_back (v);
+    }
+
+    faceExtra = [this, rect] (juce::Graphics& g)
+    {
+        // le cadre du sélecteur de mode, et le mode écrit dans la pastille
+        const auto box = rect (300, 1108, 958, 1178);
+        g.setColour (juce::Colour (0xff24163a));
+        g.fillRoundedRectangle (box, S (18));
+        g.setColour (juce::Colour (0x88c8a0ff));
+        g.drawRoundedRectangle (box.reduced (S (1)), S (18), S (2));
+        g.setColour (juce::Colour (0x40c8a0ff));
+        for (float x : { 500.0f, 740.0f }) g.drawVerticalLine ((int) img (x, 0).x, img (0, 1124).y, img (0, 1162).y);
+        const char* subs[] { "Vocal  \xe2\x80\xa2  Fast & Punchy", "Vocal  \xe2\x80\xa2  Smooth & Even", "Vocal  \xe2\x80\xa2  Natural & Open" };
+        g.setColour (juce::Colour (0xffe6d2ff));
+        g.setFont (look::font (S (27), 500));
+        g.drawText (juce::String::fromUTF8 (subs[juce::jlimit (0, 2, (int) std::lround (proc.value (pVoxMode)))]),
+                    rect (450, 380, 808, 420), juce::Justification::centred);
+    };
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -1603,6 +1676,14 @@ void FacadeView::buildStrip (float y)
     {
         sec.push_back ({ 110, [&] (float x) { caption (x, 110, "EMPHASIS (R37)"); addFlatKnob (pEmphasis, { x + 55, t + 92 }, 22, ""); } });
     }
+    if (model == Model::RCVox)
+        sec.push_back ({ 300, [&] (float x) {
+            caption (x, 300, "GATE  /  DE-ESSER  /  AIR");
+            addFlatKnob (pGate, { x + 40, t + 92 }, 20, "GATE");
+            buttons.push_back ({ rf (x + 84, t + 32, 66, 24), pDeEss, 1, true, "DE-ESS" });
+            addFlatKnob (pDeEssFreq, { x + 160, t + 98 }, 18, "FREQ");
+            addFlatKnob (pAir, { x + 250, t + 92 }, 20, "AIR");
+        } });
     if (model == Model::RCRen)
         sec.push_back ({ 226, [&] (float x) {
             caption (x, 150, "BEHAVIOR  /  CHARACTER");
@@ -1705,6 +1786,12 @@ void FacadeView::setPos (const Knob& k, float pos)
 juce::String FacadeView::textOf (int p) const
 {
     const Values v = proc.values();
+    if (model == Model::RCVox)
+    {
+        if (p == pThreshold) return "Compress " + juce::String (juce::roundToInt (-v[p] / 36.0f * 100.0f)) + " %  (" + juce::String (v[p], 1) + " dB)";
+        if (p == pOutput) return "Gain " + juce::String (v[p] >= 0.05f ? "+" : "") + juce::String (v[p], 1) + " dB";
+        if (p == pMix) return "Mix " + juce::String (juce::roundToInt (v[p])) + " %";
+    }
     if (model == Model::RCRen)
     {
         if (p == pRatio) return juce::String (v[p], 1) + " : 1";
@@ -2099,7 +2186,7 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
             g.drawEllipse (k.c.x - k.ringR + 4, k.c.y - k.ringR + 4, 2 * (k.ringR - 4), 2 * (k.ringR - 4), 1.2f);
         }
         // l'anneau : une piste opaque recouvre l'arc imprimé sur l'image, puis la valeur en orange
-        const float w = k.style == Style::Flat ? 3.0f : S (7);
+        const float w = k.style == Style::Flat ? 3.0f : S (k.glow ? 12.0f : 7.0f);
         juce::Path track, val;
         track.addCentredArc (k.c.x, k.c.y, k.ringR, k.ringR, 0, rad (k.a0), rad (k.a0 + k.sweep), true);
         g.setColour (k.trackCol.getAlpha() > 0 ? k.trackCol : col::track);
@@ -2107,6 +2194,11 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
         if (pos > 0.002f)
         {
             val.addCentredArc (k.c.x, k.c.y, k.ringR, k.ringR, 0, rad (k.a0), a, true);
+            if (k.glow)
+            {
+                g.setColour (k.ringCol.withAlpha (0.35f));
+                g.strokePath (val, juce::PathStrokeType (w * 2.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            }
             g.setColour (k.ringCol.getAlpha() > 0 ? k.ringCol : col::amber);
             g.strokePath (val, juce::PathStrokeType (w, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
         }
@@ -2234,6 +2326,23 @@ void FacadeView::paintButton (juce::Graphics& g, const Button& b, bool hot)
             g.drawText (b.text, r, juce::Justification::centred);
             return;
         }
+        if (b.look == 5)   // segment violet (RC-Vox)
+        {
+            if (on)
+            {
+                const auto rr = r.reduced (S (3));
+                g.setColour (juce::Colour (0x55c070ff));
+                g.fillRoundedRectangle (rr.expanded (S (3)), S (16));
+                g.setGradientFill (juce::ColourGradient (juce::Colour (0xffb46cf0), 0, rr.getY(), juce::Colour (0xff7a2cc4), 0, rr.getBottom(), false));
+                g.fillRoundedRectangle (rr, S (14));
+                g.setColour (juce::Colour (0xffe8c8ff));
+                g.drawRoundedRectangle (rr, S (14), S (1.5f));
+            }
+            g.setColour (on ? juce::Colours::white : juce::Colour (0xffe6dcef));
+            g.setFont (look::font (r.getHeight() * 0.46f, on ? 700 : 500));
+            g.drawText (b.text, r, juce::Justification::centred);
+            return;
+        }
         if (b.look == 4)   // menu déroulant
         {
             g.setColour (hot ? juce::Colour (0xfffafafa) : juce::Colour (0xfff2f3f4));
@@ -2301,7 +2410,7 @@ void FacadeView::paintVu (juce::Graphics& g)
         juce::Path n;
         n.startNewSubPath (p0);
         n.lineTo (p1);
-        g.setColour (juce::Colour (0xff1c1712));
+        g.setColour (vu.needleCol);
         g.strokePath (n, juce::PathStrokeType (vu.w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     };
     if (proc.graphView && ! vu.graphRect.isEmpty())
@@ -2479,7 +2588,7 @@ void FacadeView::paintStrip (juce::Graphics& g)
 
     if (! inMeter.isEmpty()) paintLevel (g, inMeter, inLvl);
     if (! outMeter.isEmpty()) paintLevel (g, outMeter, outLvl);
-    paintGraph (g, graphBox);
+    if (! graphBox.isEmpty()) paintGraph (g, graphBox);
 }
 
 void FacadeView::paint (juce::Graphics& g)

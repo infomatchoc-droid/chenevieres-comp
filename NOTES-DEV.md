@@ -231,3 +231,6 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
   Mastering (pAutoRelease, comme avant) ; LOOKAHEAD affiché mais pas encore disponible (il faut gérer la latence).
 - RC-Ren : sous-titre de la maquette (nom d'un produit réel) effacé et réécrit « Smooth digital compressor » ;
   barre de réduction horizontale dessinée ; BEHAVIOR, CHARACTER et KNEE dans le bandeau.
+- RC-Vox : nom de produit de la pastille remplacé par le mode ; FAST / SMOOTH / NATURAL = pVoxMode (Fast = d'origine ;
+  Smooth 10 ms / 150 ms-1,2 s ; Natural 20 ms / 250 ms-2 s, genou 16 dB) ; GATE, DE-ESS, FREQ, AIR dans le bandeau.
+- Correctif : la courbe du bandeau n'est plus dessinée quand elle n'a pas de place (point blanc parasite).

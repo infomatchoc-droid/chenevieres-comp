@@ -504,6 +504,12 @@ Eff interpret (Model m, const Values& v)
             e.detector = Detector::Rms; e.rmsMs = 5.0f;
             e.attackMs = 3.0f;
             e.releaseMs = 80.0f; e.releaseSlowMs = 600.0f; e.autoRelease = true; e.releaseGeometric = true;
+            switch (v.choice (pVoxMode))   // FAST (d'origine) / SMOOTH / NATURAL de la façade
+            {
+                case 1:  e.attackMs = 10.0f; e.releaseMs = 150.0f; e.releaseSlowMs = 1200.0f; break;
+                case 2:  e.attackMs = 20.0f; e.releaseMs = 250.0f; e.releaseSlowMs = 2000.0f; e.kneeDb = 16.0f; break;
+                default: break;
+            }
             e.autoGain = true;
             e.clipGuard = true;
             e.gateDb = v[pGate];
