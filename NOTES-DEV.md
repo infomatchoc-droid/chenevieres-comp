@@ -229,3 +229,5 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
 - Pro-CX : écran dessiné par le code (GRAPH : courbe + point ; METER : barres ; SIDE CHAIN : réglages), onglet gardé
   dans l'état (pctab) ; STYLE par menu ; AUTO RELEASE = pcautorel (en service par défaut, comme avant) sauf en
   Mastering (pAutoRelease, comme avant) ; LOOKAHEAD affiché mais pas encore disponible (il faut gérer la latence).
+- RC-Ren : sous-titre de la maquette (nom d'un produit réel) effacé et réécrit « Smooth digital compressor » ;
+  barre de réduction horizontale dessinée ; BEHAVIOR, CHARACTER et KNEE dans le bandeau.

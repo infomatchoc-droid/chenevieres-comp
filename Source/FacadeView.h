@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster || m == comp::Model::N3309 || m == comp::Model::ZenerX || m == comp::Model::ProCX; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster || m == comp::Model::N3309 || m == comp::Model::ZenerX || m == comp::Model::ProCX || m == comp::Model::RCRen; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -85,6 +85,7 @@ private:
     void buildN3309();
     void buildZenerX();
     void buildProCX();
+    void buildRCRen();
     void paintProDisplay (juce::Graphics&);
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue

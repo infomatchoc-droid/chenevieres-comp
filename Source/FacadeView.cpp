@@ -100,6 +100,7 @@ void FacadeView::rebuild()
     if (model == Model::N3309) buildN3309();
     if (model == Model::ZenerX) buildZenerX();
     if (model == Model::ProCX) buildProCX();
+    if (model == Model::RCRen) buildRCRen();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -1485,6 +1486,77 @@ void FacadeView::paintProDisplay (juce::Graphics& g)
     }
 }
 
+void FacadeView::buildRCRen()
+{
+    bg = look::image ("rcren_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 232.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto logMap = [] (float lo, float hi)
+    {
+        return std::pair<std::function<float (float)>, std::function<float (float)>> {
+            [lo, hi] (float p) { return lo * std::pow (hi / lo, p); },
+            [lo, hi] (float v) { return std::log (juce::jlimit (lo, hi, v) / lo) / std::log (hi / lo); } };
+    };
+    auto add = [&] (int param, float x, float y, float R, std::function<float (float)> toVal, std::function<float (float)> toPos, juce::Rectangle<float> box)
+    {
+        Knob k { param, img (x, y), S (R + 10), 225, 270, std::move (toVal), std::move (toPos), Style::FetBig };
+        k.p0 = S (14); k.p1 = S (R - 4); k.pw = S (6);
+        k.valueBox = box; k.valueColour = juce::Colour (0xff26282e); k.whiteValue = true;
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    add (pThreshold, 339.5f, 738.5f, 54, [] (float p) { return -60.0f + 60.0f * p; }, [] (float v) { return (v + 60.0f) / 60.0f; }, rect (288, 804, 394, 836));
+    { auto [tv, tp] = logMap (1.0f, 40.0f);   add (pRatio, 542.5f, 737.5f, 54, tv, tp, rect (500, 804, 588, 836)); }
+    add (pOutput, 740.5f, 740.5f, 54, [] (float p) { return -20.0f + 40.0f * p; }, [] (float v) { return (v + 20.0f) / 40.0f; }, rect (692, 804, 792, 836));
+    { auto [tv, tp] = logMap (0.5f, 500.0f);  add (pAttack, 406.5f, 961.5f, 50, tv, tp, rect (356, 1023, 460, 1056)); }
+    { auto [tv, tp] = logMap (5.0f, 5000.0f); add (pRelease, 668.5f, 962.5f, 48, tv, tp, rect (620, 1023, 720, 1056)); }
+    faceTrims = true;
+    for (auto [param, x, y] : { std::tuple<int, float, float> { pTrimIn, 128.5f, 977.5f }, { pTrimOut, 1129.5f, 976.5f } })
+    {
+        auto* pr = proc.param (param);
+        add (param, x, y, 40, [pr] (float p) { return pr->convertFrom0to1 (p); }, [pr] (float v) { return pr->convertTo0to1 (v); },
+             rect (x - 40, 1028, x + 40, 1060));
+    }
+    faceInMeter = rect (115, 458, 179, 902);
+    faceOutMeter = rect (1117, 458, 1181, 902);
+    for (auto [db, y] : { std::pair<float, float> { 6, 460 }, { 0, 508 }, { -6, 553 }, { -12, 598 }, { -18, 643 },
+                          { -24, 686 }, { -36, 758 }, { -48, 830 }, { -60, 900 } })
+        meterScale.push_back ({ db, img (0, y).y });
+    for (auto [y0, y1, param, text] : { std::tuple<float, float, int, const char*> { 730, 781, pAutoGain, "ON" }, { 911, 963, pAutoRelease, "AUTO" } })
+    {
+        Button b { rect (879, y0, 1003, y1), param, 1, true, text };
+        b.spriteOff = "rcren_pill_off.png"; b.spriteOn = "rcren_pill_on.png";
+        buttons.push_back (b);
+    }
+    // barre de réduction de gain (graduations relevées sur l'image) et sous-titre
+    faceExtra = [this, rect] (juce::Graphics& g)
+    {
+        const float dbs[] { -30, -20, -10, -6, -3, -1, 0 };
+        const float xs[] { 322, 446, 566, 676, 779, 875, 953 };
+        auto X = [&] (float db)
+        {
+            if (db <= dbs[0]) return img (xs[0], 0).x;
+            for (int i = 0; i < 6; ++i)
+                if (db <= dbs[i + 1]) return img (xs[i] + (db - dbs[i]) / (dbs[i + 1] - dbs[i]) * (xs[i + 1] - xs[i]), 0).x;
+            return img (xs[6], 0).x;
+        };
+        const auto bar = rect (320, 542, 955, 564);
+        g.setColour (juce::Colour (0xff2b2d33));
+        g.fillRect (bar);
+        const float x0 = X (juce::jmax (-30.0f, grLvl));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe8c33c), bar.getX(), 0, juce::Colour (0xfff6e27a), bar.getRight(), 0, false));
+        g.fillRect (bar.withLeft (x0));
+        g.setColour (juce::Colour (0xff4a4c58));
+        g.setFont (look::font (S (21), 500).italicised().withExtraKerningFactor (0.45f));
+        g.drawText ("SMOOTH DIGITAL COMPRESSOR", rect (330, 346, 930, 376), juce::Justification::centred);
+    };
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -1531,6 +1603,13 @@ void FacadeView::buildStrip (float y)
     {
         sec.push_back ({ 110, [&] (float x) { caption (x, 110, "EMPHASIS (R37)"); addFlatKnob (pEmphasis, { x + 55, t + 92 }, 22, ""); } });
     }
+    if (model == Model::RCRen)
+        sec.push_back ({ 226, [&] (float x) {
+            caption (x, 150, "BEHAVIOR  /  CHARACTER");
+            addFlatButtons (pBehavior, rf (x + 10, t + 34, 140, 24), { "ELECTRO", "OPTO" }, { 0, 1 });
+            addFlatButtons (pCharacter, rf (x + 10, t + 72, 140, 24), { "WARM", "SMOOTH" }, { 0, 1 });
+            addFlatKnob (pKnee, { x + 188, t + 84 }, 20, "KNEE");
+        } });
     if (model == Model::ZenerX)
         sec.push_back ({ 130, [&] (float x) {
             caption (x, 130, "COMP");
@@ -1626,6 +1705,13 @@ void FacadeView::setPos (const Knob& k, float pos)
 juce::String FacadeView::textOf (int p) const
 {
     const Values v = proc.values();
+    if (model == Model::RCRen)
+    {
+        if (p == pRatio) return juce::String (v[p], 1) + " : 1";
+        if (p == pAttack) return v[p] < 1.0f ? juce::String (v[p], 2) + " ms" : juce::String (v[p], 1) + " ms";
+        if (p == pRelease) return v[p] >= 1000.0f ? juce::String (v[p] / 1000.0f, 2) + " s" : juce::String (juce::roundToInt (v[p])) + " ms";
+        if (p == pThreshold || p == pOutput) return (v[p] >= 0.05f ? "+" : "") + juce::String (v[p], 1) + " dB";
+    }
     if (model == Model::ProCX)
     {
         if (p == pRatio) return v[p] >= 39.5f ? juce::String::fromUTF8 ("\xe2\x88\x9e : 1") : juce::String (v[p], 2) + " : 1";
