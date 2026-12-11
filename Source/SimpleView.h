@@ -23,6 +23,8 @@ public:
 
     static constexpr int logicalWidth = 1086, logicalHeight = 536;
     int preferredHeight() const { return logicalHeight; }
+    // valeur que le modèle utilise vraiment (crans, bornes, temps fixes)
+    static juce::String valueText (comp::Model, const comp::Values&, int param);
     void settleMeters() { for (int i = 0; i < 80; ++i) timerCallback(); }
 
 private:
@@ -44,7 +46,6 @@ private:
                      const std::vector<float>& values, bool vertical = false);
     void addToggle (int param, juce::Rectangle<float> r, const char* text);
     void addCaption (juce::Rectangle<float> r, const juce::String& text);
-    juce::String valueText (int param) const;
     bool zoneLit (const Zone&) const;
     void paintVu (juce::Graphics&, juce::Rectangle<float>);
     void paintGraph (juce::Graphics&, juce::Rectangle<float>);

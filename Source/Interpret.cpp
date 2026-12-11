@@ -80,7 +80,7 @@ Eff interpret (Model m, const Values& v)
             e.ratio = snap (e.ratio, r, 4, true);
             const int ri = e.ratio <= 4.0f ? 0 : e.ratio <= 8.0f ? 1 : e.ratio <= 12.0f ? 2 : 3;
             e.thresholdDb += thrOfs[ri];
-            e.kneeDb = knee[ri];
+            e.kneeDb = std::max (0.0f, knee[ri] + v[pKnee] - 6.0f);   // bouton KNEE de la façade : 6 dB = courbe d'origine
             e.attackMs = clampf (e.attackMs, 0.02f, 0.8f) * attMul[ri];
             e.releaseMs = clampf (e.releaseMs, 50.0f, 1100.0f);
             // release dépendant du programme : rapide après un transitoire, plus lent après une compression soutenue

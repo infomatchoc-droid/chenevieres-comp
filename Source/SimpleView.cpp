@@ -340,10 +340,8 @@ static juce::String fmtDb (float db, bool sign = true)
     return (sign && db > 0.05f ? "+" : "") + juce::String (db, 1) + " dB";
 }
 
-juce::String SimpleView::valueText (int p) const
+juce::String SimpleView::valueText (Model model, const Values& v, int p)
 {
-    // la valeur que le modèle utilise vraiment (crans, bornes, temps fixes)
-    const Values v = proc.values();
     const Eff e = interpret (model, v);
     switch (p)
     {
@@ -652,7 +650,7 @@ void SimpleView::paint (juce::Graphics& g)
         }
         g.setColour (col::text);
         g.setFont (look::font (11.5f, 500));
-        g.drawText (valueText (k.param), rf (kb.getCentreX() - 60, kb.getBottom() - 1, 120, 14), juce::Justification::centred);
+        g.drawText (valueText (model, proc.values(), k.param), rf (kb.getCentreX() - 60, kb.getBottom() - 1, 120, 14), juce::Justification::centred);
     }
 
     // boutons

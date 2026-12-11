@@ -224,6 +224,8 @@ void CompProcessor::getStateInformation (juce::MemoryBlock& dest)
     state.setProperty ("preset", presetIndex, nullptr);
     state.setProperty ("scview", scView, nullptr);
     state.setProperty ("graph", graphView, nullptr);
+    state.setProperty ("vumode", vuMode, nullptr);
+    state.setProperty ("strip", stripOpen, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
 }
 
@@ -239,6 +241,8 @@ void CompProcessor::setStateInformation (const void* data, int size)
             presetIndex = (int) state.getProperty ("preset", 0);
             scView = (bool) state.getProperty ("scview", false);
             graphView = (bool) state.getProperty ("graph", false);
+            vuMode = (int) state.getProperty ("vumode", 0);
+            stripOpen = (bool) state.getProperty ("strip", false);
             apvts.replaceState (state);
             lastModel = (int) model();
         }

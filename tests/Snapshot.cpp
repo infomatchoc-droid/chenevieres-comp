@@ -17,6 +17,8 @@
  static void tolerateXErrors() {}
 #endif
 
+static juce::String key0 (const juce::String& o) { return o.upToFirstOccurrenceOf ("=", false, false); }
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
@@ -35,6 +37,8 @@ int main (int argc, char** argv)
         if (o == "browser") { browser = true; continue; }
         if (o == "graph") { p->graphView = true; continue; }
         if (o == "sidechain") { p->scView = true; continue; }
+        if (o == "strip") { p->stripOpen = true; continue; }
+        if (key0 (o) == "vu") { p->vuMode = o.fromFirstOccurrenceOf ("=", false, false).getIntValue(); continue; }
         const auto key = o.upToFirstOccurrenceOf ("=", false, false), val = o.fromFirstOccurrenceOf ("=", false, false);
         if (key == "scale") { scale = val.getFloatValue(); continue; }
         if (key == "model")
@@ -65,7 +69,7 @@ int main (int argc, char** argv)
         if (auto* content = dynamic_cast<EditorContent*> (ed->getChildComponent (0))) content->openBrowser();
     // laisser les aiguilles rejoindre la mesure
     p->processBlock (buf, midi);
-    if (auto* content = dynamic_cast<EditorContent*> (ed->getChildComponent (0))) content->getPanel().settleMeters();
+    if (auto* content = dynamic_cast<EditorContent*> (ed->getChildComponent (0))) content->settleMeters();
     auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, scale);
     juce::File out (juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]));
     out.deleteFile();

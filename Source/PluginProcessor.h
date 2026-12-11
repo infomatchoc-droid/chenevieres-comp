@@ -53,7 +53,10 @@ public:
     void loadPreset (int index);
 
     float uiScale = 1.0f;
-    bool scView = false, graphView = false;       // vue Side Chain (sinon Output), vue Graph (sinon Meter)
+    bool scView = false, graphView = false;
+    int vuMode = 0;                  // façades : vu-mètre en GR (0), IN (1) ou OUT (2)
+    bool stripOpen = false;          // façades : bandeau des réglages communs déplié
+          // vue Side Chain (sinon Output), vue Graph (sinon Meter)
 
     // mesures (dB) lues par l'interface
     std::atomic<float> grDb[2] { 0.0f, 0.0f }, inDb[2] { -100.0f, -100.0f }, outDb[2] { -100.0f, -100.0f };

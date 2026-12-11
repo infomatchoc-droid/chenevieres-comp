@@ -63,6 +63,7 @@ juce_generate_juce_header(ChenevieresComp)
 
 file(GLOB PANEL_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Resources/panels/*)
 file(GLOB THUMB_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Resources/thumbs/*)
+file(GLOB FACADE_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Resources/facades/*)
 
 juce_add_binary_data(ChenevieresCompData SOURCES
     Resources/wordmark_comp.png
@@ -73,7 +74,8 @@ juce_add_binary_data(ChenevieresCompData SOURCES
     Resources/fonts/Inter-Medium.otf
     Resources/fonts/Inter-SemiBold.otf
     ${PANEL_FILES}
-    ${THUMB_FILES})
+    ${THUMB_FILES}
+    ${FACADE_FILES})
 
 target_sources(ChenevieresComp PRIVATE
     Source/Interpret.cpp
@@ -82,6 +84,7 @@ target_sources(ChenevieresComp PRIVATE
     Source/PluginProcessor.cpp
     Source/PanelView.cpp
     Source/SimpleView.cpp
+    Source/FacadeView.cpp
     Source/Look.cpp
     Source/TopBar.cpp
     Source/PluginEditor.cpp)

@@ -1,6 +1,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "SimpleView.h"
+#include "FacadeView.h"
 #include "TopBar.h"
 
 // Contenu à taille fixe (1086 de large), agrandi par une transformation
@@ -12,15 +13,19 @@ public:
     void openBrowser();
     void refreshModel();
     SimpleView& getPanel() { return panel; }
+    FacadeView& getFacade() { return facade; }
+    void settleMeters() { if (useFacade()) facade.settleMeters(); else panel.settleMeters(); }
 
     static constexpr int W = SimpleView::logicalWidth;
-    int heightNow() const { return TopBar::logicalHeight + panel.preferredHeight(); }
+    bool useFacade() const { return FacadeView::hasFacade (proc.model()); }
+    int heightNow() const { return TopBar::logicalHeight + (useFacade() ? facade.preferredHeight() : panel.preferredHeight()); }
     std::function<void()> onSizeChange;
 
 private:
     CompProcessor& proc;
     TopBar bar;
-    SimpleView panel;   // interface unique façon Logic (les façades PanelView sont gardées pour plus tard)
+    SimpleView panel;   // interface façon Logic, pour les modèles qui n'ont pas encore leur façade
+    FacadeView facade;  // façade propre au modèle (FET-76 pour l'instant)
     std::unique_ptr<ModelBrowser> browser;
 };
 
@@ -32,6 +37,7 @@ public:
     void paint (juce::Graphics&) override {}
     void resized() override;
     void applyScale (float s);
+    float effectiveScale() const;
 
 private:
     void parameterChanged (const juce::String&, float) override { triggerAsyncUpdate(); }
