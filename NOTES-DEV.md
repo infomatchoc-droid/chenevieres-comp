@@ -199,3 +199,5 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
 - FET-76 : KNEE = décalage autour de la courbe d'origine (6 dB = fiche).
 - Tube-One B : RELEASE va jusqu'à AUTO (= Fix/Man, pArSelect 2) ; MODE = FIXED / MANUAL ; RATIO descend à 1,5:1 ;
   KNEE de la façade : pKnee × 8/6 (6 = 8 dB d'origine) ; ATTACK dès 0,3 ms.
+- Bus-Comp G : boutons à crans (ratio 2/4/10, attaque 6 crans, release 4 crans + Auto) ; touche OFF du SC FILTER (garde
+  la fréquence) ; MAKE UP jusqu'à +24 dB (avant +15) ; mesures à diodes sur la façade.

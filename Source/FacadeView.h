@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -69,6 +69,7 @@ private:
     void buildOpto2A();
     void buildOpto3A();
     void buildTubeOneB();
+    void buildBusCompG();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -111,6 +112,8 @@ private:
     bool faceTrims = false;             // gains d'entrée / sortie et leurs mesures sur la façade
     juce::Rectangle<float> faceInMeter, faceOutMeter;
     std::vector<std::pair<float, float>> meterScale;   // dB -> y (vue) des mesures de la façade
+    float meterSeg = 0;                 // hauteur d'un segment des mesures à diodes (0 : barre continue)
+    float scLastHz = 100.0f;            // fréquence du filtre du sidechain gardée quand on le coupe
     struct Led { juce::Rectangle<float> box; std::function<float()> level; bool rim = true; };
     std::vector<Led> leds;
     std::vector<juce::Point<float>> tubes;   // lampes qui s'éclairent avec le niveau de sortie

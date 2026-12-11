@@ -183,7 +183,7 @@ Eff interpret (Model m, const Values& v)
             e.kneeDb = knee[ri];
             e.autoGain = v.on (pAutoGain);
             e.link = v[pLink] >= 50.0f ? 1.0f : 0.0f;
-            e.outputDb = clampf (e.outputDb, -5.0f, 15.0f);
+            e.outputDb = clampf (e.outputDb, -5.0f, 24.0f);         // la façade va jusqu'à +24 dB
             e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f) + thrOfs[ri];
             e.sat = Sat::Console; e.satDrive = 0.08f;
             e.scHpfHz = clampf (e.scHpfHz, 0.0f, 400.0f);
