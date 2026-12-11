@@ -148,10 +148,10 @@ Eff interpret (Model m, const Values& v)
             // ratio 2:1 à 10:1 ; attaque 0,5-300 ms ; release 50 ms-10 s ; sélecteur Fixed (1 ms / 50 ms),
             // Manual, Fix/Man (release rapide fixe + release lent manuel : release adaptatif, pour le mix).
             e.detector = Detector::Opto;
-            e.ratio = clampf (e.ratio, 2.0f, 10.0f);
+            e.ratio = clampf (e.ratio, 1.5f, 10.0f);                 // la façade descend à 1,5:1
             e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f);
-            e.kneeDb = 8.0f;
-            const float att = clampf (e.attackMs, 0.5f, 300.0f), rel = clampf (e.releaseMs, 50.0f, 10000.0f);
+            e.kneeDb = v[pKnee] * (8.0f / 6.0f);                        // KNEE de la façade : 6 (défaut) = 8 dB d'origine
+            const float att = clampf (e.attackMs, 0.3f, 300.0f), rel = clampf (e.releaseMs, 50.0f, 10000.0f);
             switch (v.choice (pArSelect))
             {
                 case 0:  e.attackMs = 1.0f; e.releaseMs = 50.0f; e.releaseSlowMs = 50.0f; break;   // Fixed

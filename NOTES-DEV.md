@@ -197,3 +197,5 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
 - Opto-3A : ATTACK / RELEASE / RATIO de la façade = nouveaux paramètres optattack (1,5 ms), optrelease (1,7 s),
   optratio (3,5:1) ; leurs valeurs par défaut sont celles de la fiche. En LIMIT, le ratio reste ~40:1 (bouton RATIO ignoré).
 - FET-76 : KNEE = décalage autour de la courbe d'origine (6 dB = fiche).
+- Tube-One B : RELEASE va jusqu'à AUTO (= Fix/Man, pArSelect 2) ; MODE = FIXED / MANUAL ; RATIO descend à 1,5:1 ;
+  KNEE de la façade : pKnee × 8/6 (6 = 8 dB d'origine) ; ATTACK dès 0,3 ms.

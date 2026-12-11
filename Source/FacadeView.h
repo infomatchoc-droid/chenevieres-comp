@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -47,6 +47,9 @@ private:
         float p0 = 0, p1 = 0, pw = 0, ringR = 0;      // pointeur (rayons, largeur) et anneau, en px de vue
         juce::String label;             // style Flat seulement
         juce::Rectangle<float> valueBox;// valeur affichée en permanence (vide : bulle au survol)
+        bool amber = false;             // valeur en ambre, dans un afficheur (Tube-One B)
+        std::function<float()> customPos;          // boutons qui pilotent plus d'un paramètre
+        std::function<void (float)> customSet;
     };
     struct Button
     {
@@ -65,6 +68,7 @@ private:
     void buildFet76();
     void buildOpto2A();
     void buildOpto3A();
+    void buildTubeOneB();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -107,9 +111,9 @@ private:
     bool faceTrims = false;             // gains d'entrée / sortie et leurs mesures sur la façade
     juce::Rectangle<float> faceInMeter, faceOutMeter;
     std::vector<std::pair<float, float>> meterScale;   // dB -> y (vue) des mesures de la façade
-    juce::Rectangle<float> ledBox;
-    bool ledFollowsGr = false;          // voyant : réduction de gain (sinon EMPHASIS)
-    juce::Point<float> tubeGlow;
+    struct Led { juce::Rectangle<float> box; std::function<float()> level; bool rim = true; };
+    std::vector<Led> leds;
+    std::vector<juce::Point<float>> tubes;   // lampes qui s'éclairent avec le niveau de sortie
     float lastEmph = 50.0f;
     std::vector<float> dividers;
 

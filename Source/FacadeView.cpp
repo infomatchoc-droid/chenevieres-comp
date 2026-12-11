@@ -80,13 +80,14 @@ void FacadeView::rebuild()
 
     vu = {};
     faceTrims = false;
-    faceInMeter = faceOutMeter = logoBox = ledBox = {};
-    ledFollowsGr = false;
+    faceInMeter = faceOutMeter = logoBox = {};
+    leds.clear();
     meterScale.clear();
-    tubeGlow = {};
+    tubes.clear();
     if (model == Model::FET76) buildFet76();
     if (model == Model::Opto2A) buildOpto2A();
     if (model == Model::Opto3A) buildOpto3A();
+    if (model == Model::TubeOneB) buildTubeOneB();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -228,8 +229,8 @@ void FacadeView::buildOpto2A()
         buttons.push_back (e);
         Button f { rect (874, 1000, 1000, 1044), pEmphasis, 1, false, "" }; f.action = 7; f.invisible = true; buttons.push_back (f);
     }
-    ledBox = rect (757, 1009, 781, 1033);
-    tubeGlow = img (235, 462);
+    leds.push_back ({ rect (757, 1009, 781, 1033), [this] { return proc.value (pEmphasis) > 0.5f ? 1.0f : 0.0f; } });
+    tubes.push_back (img (235, 462));
 
     // vu-mètre : cercle de l'échelle relevé sur l'image (centre 633,1 ; 762,3)
     vu.db = { -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 };
@@ -308,9 +309,8 @@ void FacadeView::buildOpto3A()
         Button g2 { rect (1070, 1130, 1180, 1158), pEmphasis, 1, false, "" }; g2.action = 7; g2.invisible = true; buttons.push_back (g2);
     }
     // voyant : s'allume avec la réduction de gain
-    ledBox = rect (68, 1061, 112, 1105);
-    ledFollowsGr = true;
-    tubeGlow = img (207, 388);
+    leds.push_back ({ rect (68, 1061, 112, 1105), [this] { return juce::jlimit (0.0f, 1.0f, -grLvl / 8.0f); }, false });
+    tubes.push_back (img (207, 388));
 
     // vu-mètre : cercle de l'échelle relevé sur l'image (centre 629,2 ; 647,3)
     vu.db = { -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 };
@@ -324,6 +324,119 @@ void FacadeView::buildOpto3A()
     vu.cyclesModes = true;
     {
         Button v { rect (386, 243, 872, 433), -1, 0, false, "" }; v.action = 6; v.invisible = true;
+        buttons.push_back (v);
+    }
+}
+
+// bouton dont les graduations ne sont pas régulières : (valeur, angle) relevés sur l'image, interpolés en log ou en linéaire
+static std::pair<std::function<float (float)>, std::function<float (float)>> tableMap (std::vector<float> val, std::vector<float> deg, bool logScale)
+{
+    auto f = [logScale] (float v) { return logScale ? std::log (v) : v; };
+    auto fi = [logScale] (float v) { return logScale ? std::exp (v) : v; };
+    const float a0 = deg.front(), sw = deg.back() - deg.front();
+    auto toVal = [=] (float p)
+    {
+        const float a = a0 + p * sw;
+        for (size_t i = 0; i + 1 < deg.size(); ++i)
+            if (a <= deg[i + 1] || i + 2 == deg.size())
+                return fi (f (val[i]) + (a - deg[i]) / (deg[i + 1] - deg[i]) * (f (val[i + 1]) - f (val[i])));
+        return val.back();
+    };
+    auto toPos = [=] (float v)
+    {
+        v = juce::jlimit (val.front(), val.back(), v);
+        for (size_t i = 0; i + 1 < val.size(); ++i)
+            if (v <= val[i + 1] || i + 2 == val.size())
+                return (deg[i] + (f (v) - f (val[i])) / (f (val[i + 1]) - f (val[i])) * (deg[i + 1] - deg[i]) - a0) / sw;
+        return 1.0f;
+    };
+    return { toVal, toPos };
+}
+
+void FacadeView::buildTubeOneB()
+{
+    bg = look::image ("tube1b_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 222.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float ringR, float a0, float sweep,
+                    std::function<float (float)> toVal, std::function<float (float)> toPos, float bx, float by, bool big)
+    {
+        Knob k { param, img (x, y), S (ringR + 12), a0, sweep, std::move (toVal), std::move (toPos), Style::FetRing };
+        k.ringR = S (ringR);
+        k.p0 = S (big ? 22 : 19); k.p1 = S (big ? 59 : 54); k.pw = S (7);
+        k.valueBox = rect (bx + 6, by + 5, bx + 119, by + 36);
+        k.amber = true;
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+
+    // rangée du haut : graduations relevées sur la façade
+    add (pThreshold, 174.5f, 739.4f, 70.8f, 243, 236,
+         [] (float p) { return -40.0f + 40.0f * p; }, [] (float v) { return (v + 40.0f) / 40.0f; }, 113, 865, true);
+    {
+        auto [tv, tp] = tableMap ({ 1.5f, 4, 6, 10 }, { 247, 335, 382, 459 }, true);
+        add (pRatio, 436.6f, 738.1f, 66.8f, 247, 212, tv, tp, 375, 865, true);
+    }
+    {
+        auto [tv, tp] = tableMap ({ 0.3f, 1, 3, 10, 30 }, { 249, 347, 381, 429, 475 }, true);
+        add (pAttack, 820.6f, 741.1f, 67.2f, 249, 226, tv, tp, 758, 865, true);
+    }
+    {
+        // RELEASE : 0,1 à 2,5 s, puis AUTO (= Fix/Man : release rapide fixe + release lent réglé)
+        auto [tv, tp] = tableMap ({ 100, 300, 600, 1200, 2500 }, { 244, 313, 358, 405, 449 }, true);
+        auto* rel = add (pRelease, 1075.6f, 739.5f, 69.4f, 244, 231, tv, tp, 1017, 865, true);
+        const float autoPos = (462.0f - 244.0f) / 231.0f, relMax = (449.0f - 244.0f) / 231.0f;
+        rel->customPos = [this, tp = tp] { return proc.value (pArSelect) > 1.5f ? 1.0f : tp (proc.value (pRelease)) * (205.0f / 231.0f); };
+        rel->customSet = [this, tv = tv, autoPos, relMax] (float p)
+        {
+            if (p >= autoPos) { proc.setValue (pArSelect, 2.0f); return; }
+            if (proc.value (pArSelect) > 1.5f) proc.setValue (pArSelect, 1.0f);
+            if (auto* pr = proc.param (pRelease))
+                pr->setValueNotifyingHost (pr->convertTo0to1 (tv (juce::jmin (p, relMax) / (205.0f / 231.0f))));
+        };
+    }
+    // rangée du bas
+    add (pKnee, 196.7f, 1059.6f, 59.5f, 228, 265,
+         [] (float p) { return 24.0f * (1.0f - p); }, [] (float v) { return 1.0f - v / 24.0f; }, 0, 0, false)->valueBox = {};
+    add (pOutput, 481.3f, 1059.7f, 61.5f, 231, 262,
+         [] (float p) { return 24.0f * p; }, [] (float v) { return v / 24.0f; }, 423, 1153, false);
+    add (pScHpf, 768.9f, 1059.7f, 61.7f, 231, 262,
+         [] (float p) { return p < 0.04f ? 0.0f : 20.0f * std::pow (20.0f, (p - 0.04f) / 0.96f); },
+         [] (float v) { return v < 10.0f ? 0.0f : 0.04f + 0.96f * std::log (juce::jlimit (20.0f, 400.0f, v) / 20.0f) / std::log (20.0f); },
+         709, 1153, false);
+    add (pMix, 1060.5f, 1059.0f, 60.1f, 227, 266,
+         [] (float p) { return 100.0f * p; }, [] (float v) { return v / 100.0f; }, 1003, 1153, false);
+
+    // MODE : FIXED (levier en haut) / MANUAL ; les voyants suivent (les deux en Fix/Man)
+    {
+        Button b { rect (595, 738, 661, 804), pArSelect, 1, false, "" };
+        b.action = 8; b.spriteOff = "tube1b_tog_a.png"; b.spriteOn = "tube1b_tog_b.png";
+        buttons.push_back (b);
+        Button f { rect (590, 678, 666, 732), pArSelect, 0, false, "" }; f.invisible = true; buttons.push_back (f);
+        Button m { rect (586, 812, 670, 868), pArSelect, 1, false, "" }; m.invisible = true; buttons.push_back (m);
+    }
+    leds.push_back ({ rect (619, 710, 637, 728), [this] { return proc.value (pArSelect) < 0.5f ? 1.0f : 0.0f; } });
+    leds.push_back ({ rect (619, 846, 637, 864), [this] { return proc.value (pArSelect) > 0.5f ? 1.0f : 0.0f; } });
+    tubes.push_back (img (188, 500));
+    tubes.push_back (img (1067, 500));
+
+    // vu-mètre : cercle de l'échelle relevé sur l'image (centre 627,6 ; 849,0)
+    vu.db = { -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 };
+    vu.deg = { -25.4f, -18.2f, -12.0f, -7.0f, 0.1f, 3.9f, 8.1f, 13.4f, 18.4f, 23.3f, 27.8f };
+    vu.pivot = img (627.6f, 849.0f);
+    vu.r0 = S (296); vu.r1 = S (430); vu.w = S (4.2f);
+    vu.minDeg = -29; vu.maxDeg = 31; vu.degPerDbOver = 4.5f;
+    vu.clip.addRoundedRectangle (rect (378, 374, 880, 553), S (30));
+    vu.modeText = rect (690, 505, 860, 530);
+    vu.limText = rect (398, 505, 560, 530);
+    vu.cyclesModes = true;
+    {
+        Button v { rect (378, 374, 880, 553), -1, 0, false, "" }; v.action = 6; v.invisible = true;
         buttons.push_back (v);
     }
 }
@@ -423,10 +536,14 @@ void FacadeView::buildStrip (float y)
 
 // ================= Valeurs =================
 
-float FacadeView::posOf (const Knob& k) const { return juce::jlimit (0.0f, 1.0f, k.toPos (proc.value (k.param))); }
+float FacadeView::posOf (const Knob& k) const
+{
+    return juce::jlimit (0.0f, 1.0f, k.customPos ? k.customPos() : k.toPos (proc.value (k.param)));
+}
 
 void FacadeView::setPos (const Knob& k, float pos)
 {
+    if (k.customSet) { k.customSet (juce::jlimit (0.0f, 1.0f, pos)); return; }
     if (auto* pr = proc.param (k.param))
         pr->setValueNotifyingHost (pr->convertTo0to1 (k.toVal (juce::jlimit (0.0f, 1.0f, pos))));
 }
@@ -440,6 +557,18 @@ juce::String FacadeView::textOf (int p) const
     if (model == Model::Opto2A && p == pOutput)
         return "Gain " + juce::String (juce::roundToInt ((v[pOutput] + 40.0f) / 0.8f)) + juce::String::fromUTF8 ("  ·  ")
              + SimpleView::valueText (model, v, pOutput);
+    if (model == Model::TubeOneB)
+    {
+        const Eff e = interpret (model, v);
+        if (p == pRelease)
+        {
+            if (v.choice (pArSelect) == 2) return juce::String::fromUTF8 ("AUTO");
+            return juce::String (e.releaseSlowMs / 1000.0f, 2) + " s";
+        }
+        if (p == pScHpf) return v[p] < 10.0f ? juce::String ("OFF") : juce::String (juce::roundToInt (v[p])) + " Hz";
+        if (p == pKnee) return juce::String (e.kneeDb, 1) + " dB";
+        if (p == pOutput) return (v[p] >= 0.05f ? "+" : "") + juce::String (v[p], 1) + " dB";
+    }
     if (p == pOptAttack) return juce::String (v[p], v[p] < 10.0f ? 1 : 0) + " ms";
     if (p == pOptRelease) return juce::String (v[p], 2) + " s";
     if (p == pOptRatio)
@@ -469,6 +598,7 @@ bool FacadeView::lit (const Button& b) const
         case 2: return proc.vuMode == (int) b.value;
         case 3: return proc.stripOpen;
         case 7: return proc.value (pEmphasis) > 0.5f;
+        case 8: return proc.value (pArSelect) > 0.5f;
         case 4:
         {
             if (proc.value (pFetAll) >= 0.5f) return true;
@@ -525,6 +655,7 @@ void FacadeView::mouseDown (const juce::MouseEvent& e)
             if (onSizeChange) onSizeChange();
             return;
         case 6: proc.vuMode = (proc.vuMode + 1) % 3; break;
+        case 8: proc.setValue (pArSelect, proc.value (pArSelect) < 0.5f ? 1.0f : 0.0f); break;
         case 7:
         {
             const float e = proc.value (pEmphasis);
@@ -687,8 +818,8 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
     }
     else if (! k.valueBox.isEmpty())
     {
-        g.setColour (col::cream.withAlpha (0.92f));
-        g.setFont (look::inter (S (25), true));
+        g.setColour (k.amber ? juce::Colour (0xfff2a33a) : col::cream.withAlpha (0.92f));
+        g.setFont (k.amber ? look::font (S (27), 600) : look::inter (S (25), true));
         g.drawText (textOf (k.param), k.valueBox, juce::Justification::centred);
     }
 }
@@ -897,39 +1028,40 @@ void FacadeView::paint (juce::Graphics& g)
         paintFaceMeter (g, faceInMeter, inLvl);
         paintFaceMeter (g, faceOutMeter, outLvl);
     }
-    if (! tubeGlow.isOrigin())
+    for (auto t : tubes)
     {
         // la lampe s'éclaire un peu plus avec le niveau de sortie
         const float k = juce::jlimit (0.0f, 1.0f, (juce::jmax (outLvl[0], outLvl[1]) + 40.0f) / 40.0f);
         const float R = S (70);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffa030).withAlpha (0.28f * k), tubeGlow.x, tubeGlow.y,
-                                                 juce::Colour (0x00ffa030), tubeGlow.x + R, tubeGlow.y, true));
-        g.fillEllipse (tubeGlow.x - R, tubeGlow.y - R * 1.4f, 2 * R, 2.8f * R);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffa030).withAlpha (0.28f * k), t.x, t.y,
+                                                 juce::Colour (0x00ffa030), t.x + R, t.y, true));
+        g.fillEllipse (t.x - R, t.y - R * 1.4f, 2 * R, 2.8f * R);
     }
-    if (! ledBox.isEmpty())
+    for (auto& led : leds)
     {
-        const float k = ledFollowsGr ? juce::jlimit (0.0f, 1.0f, -grLvl / 8.0f) : (proc.value (pEmphasis) > 0.5f ? 1.0f : 0.0f);
+        const auto& box = led.box;
+        const float k = led.level();
         const bool on = k > 0.05f;
-        const auto c = ledBox.getCentre();
+        const auto c = box.getCentre();
         if (on)
         {
-            const float R = ledBox.getWidth() * 1.3f;
+            const float R = box.getWidth() * 1.3f;
             g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffa020).withAlpha (0.56f * k), c.x, c.y, juce::Colour (0x00ffa020), c.x + R, c.y, true));
             g.fillEllipse (c.x - R, c.y - R, 2 * R, 2 * R);
         }
-        if (! ledFollowsGr)
+        if (led.rim)
         {
             g.setColour (juce::Colour (0xff6b5a44));
-            g.fillEllipse (ledBox.expanded (S (2.5f)));
+            g.fillEllipse (box.expanded (S (2.5f)));
         }
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff6a3a12), c.x - S (3), c.y - S (3), juce::Colour (0xff2a1606), c.x + ledBox.getWidth() * 0.5f, c.y, true));
-        g.fillEllipse (ledBox);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff6a3a12), c.x - S (3), c.y - S (3), juce::Colour (0xff2a1606), c.x + box.getWidth() * 0.5f, c.y, true));
+        g.fillEllipse (box);
         if (on)
         {
             juce::Graphics::ScopedSaveState st (g);
             g.setOpacity (k);
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffff4c0), c.x, c.y, juce::Colour (0xffff8a10), c.x + ledBox.getWidth() * 0.5f, c.y, true));
-            g.fillEllipse (ledBox);
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffff4c0), c.x, c.y, juce::Colour (0xffff8a10), c.x + box.getWidth() * 0.5f, c.y, true));
+            g.fillEllipse (box);
         }
     }
     if (model == Model::FET76)
