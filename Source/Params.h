@@ -56,6 +56,8 @@ enum P : int
     pOptAttack,   // Opto-3A (façade) : attaque, 0,5 à 10 ms
     pOptRelease,  // Opto-3A (façade) : release lente, 0,5 à 5 s
     pOptRatio,    // Opto-3A (façade) : ratio en COMP, 3:1 à l'infini (40 = ∞)
+    pDbxAttack,   // DB-160X (façade) : attaque à 10 dB de dépassement, 0,1 à 200 ms
+    pDbxRelease,  // DB-160X (façade) : temps de retour de 20 dB, 10 à 3000 ms
     numParams
 };
 
@@ -131,6 +133,8 @@ inline const ParamSpec& spec (int p)
         { "optattack",  "Opto attack",  Kind::Float,  0.5f, 10.0f, 1.5f, 2.24f, nullptr, "ms" },
         { "optrelease", "Opto release", Kind::Float,  0.5f, 5.0f, 1.7f, 1.58f, nullptr, "s" },
         { "optratio",   "Opto ratio",   Kind::Float,  3.0f, 40.0f, 3.5f, 11.0f, nullptr, ":1" },
+        { "dbxattack",  "VCA attack",   Kind::Float,  0.1f, 200.0f, 15.0f, 4.5f, nullptr, "ms" },
+        { "dbxrelease", "VCA release",  Kind::Float,  10.0f, 3000.0f, 160.0f, 170.0f, nullptr, "ms" },
     }};
     return t[(std::size_t) p];
 }

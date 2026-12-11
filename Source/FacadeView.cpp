@@ -84,6 +84,7 @@ void FacadeView::rebuild()
     leds.clear();
     meterScale.clear();
     meterSeg = 0;
+    faceExtra = nullptr;
     tubes.clear();
     if (model == Model::FET76) buildFet76();
     if (model == Model::Opto2A) buildOpto2A();
@@ -91,6 +92,7 @@ void FacadeView::rebuild()
     if (model == Model::TubeOneB) buildTubeOneB();
     if (model == Model::BusCompG) buildBusCompG();
     if (model == Model::A2500) buildA2500();
+    if (model == Model::DB160X) buildDB160X();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -623,6 +625,108 @@ void FacadeView::buildA2500()
     vu.limText = rect (716, 466, 846, 490);
 }
 
+void FacadeView::buildDB160X()
+{
+    bg = look::image ("db160_bg.jpg");
+    scale = (float) logicalWidth / 1685.0f;
+    imgY0 = 212.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float capR, bool big, float a0, float sweep,
+                    std::function<float (float)> toVal, std::function<float (float)> toPos, juce::Rectangle<float> box)
+    {
+        Knob k { param, img (x, y), S (capR + 18), a0, sweep, std::move (toVal), std::move (toPos), Style::Silver };
+        if (big) { k.p0 = S (capR * 0.44f); k.p1 = S (capR * 0.94f); k.t0 = S (capR + 7); k.t1 = S (capR + 17); k.pw = S (6); }
+        else     { k.p0 = S (3); k.p1 = S (capR * 0.74f); k.pw = S (4.5f); }
+        k.valueBox = box;
+        k.whiteValue = true;
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    auto logMap = [] (float lo, float hi)
+    {
+        return std::pair<std::function<float (float)>, std::function<float (float)>> {
+            [lo, hi] (float p) { return lo * std::pow (hi / lo, p); },
+            [lo, hi] (float v) { return std::log (juce::jlimit (lo, hi, v) / lo) / std::log (hi / lo); } };
+    };
+
+    add (pThreshold, 340.5f, 398.5f, 51, true, 240, 240,
+         [] (float p) { return -40.0f + 40.0f * p; }, [] (float v) { return (v + 40.0f) / 40.0f; }, rect (292, 492, 389, 520));
+    {
+        // COMPRESSION : 1:1 … 4:1 puis ∞ (25 sur le réglage) ; INFINITY+ au-delà, par sa touche
+        auto [tv, tp] = tableMap ({ 1, 1.5f, 2, 3, 4, 25 }, { 240, 305, 360, 405, 442, 480 }, true);
+        auto* r = add (pRatio, 607.5f, 402.5f, 48, true, 240, 240, tv, tp, rect (560, 492, 657, 520));
+        r->customPos = [this, tp = tp] { return proc.value (pRatio) > 25.0f ? 1.0f : tp (proc.value (pRatio)); };
+        r->customSet = [this, tv = tv] (float p) { if (auto* pr = proc.param (pRatio)) pr->setValueNotifyingHost (pr->convertTo0to1 (tv (p))); };
+    }
+    add (pOutput, 877.5f, 403.5f, 48, true, 240, 240,
+         [] (float p) { return -20.0f + 40.0f * p; }, [] (float v) { return (v + 20.0f) / 40.0f; }, rect (830, 492, 927, 520));
+    { auto [tv, tp] = logMap (0.1f, 200.0f);  add (pDbxAttack, 582.5f, 718.5f, 38, false, 240, 240, tv, tp, rect (539, 775, 625, 803)); }
+    { auto [tv, tp] = logMap (10.0f, 3000.0f); add (pDbxRelease, 837.5f, 716.5f, 38, false, 240, 240, tv, tp, rect (796, 775, 880, 803)); }
+
+    // gains d'entrée et de sortie, dans les colonnes de mesure
+    faceTrims = true;
+    for (auto [param, x] : { std::pair<int, float> { pTrimIn, 107.5f }, { pTrimOut, 1580.5f } })
+    {
+        auto* pr = proc.param (param);
+        auto* k = add (param, x, 700.5f, 25, false, 225, 270,
+                       [pr] (float p) { return pr->convertFrom0to1 (p); }, [pr] (float v) { return pr->convertTo0to1 (v); },
+                       rect (x - 36, 742, x + 36, 769));
+        k->p0 = S (6); k->p1 = S (19); k->t0 = S (22); k->t1 = S (31); k->pw = S (4.5f);
+    }
+    faceInMeter = rect (93, 271, 140, 647);
+    faceOutMeter = rect (1566, 271, 1614, 647);
+    for (auto [db, y] : { std::pair<float, float> { 6, 271 }, { 0, 304 }, { -6, 340 }, { -12, 372 }, { -18, 404 },
+                          { -24, 442 }, { -36, 517 }, { -48, 587 }, { -60, 647 } })
+        meterScale.push_back ({ db, img (0, y).y });
+
+    // lampes du vu-mètre, MODE, INFINITY+
+    auto lamp = [&] (float x0, float y0, float x1, float y1, int param, float value, int action)
+    {
+        Button b { rect (x0, y0, x1, y1), param, value, false, "" };
+        b.action = action; b.spriteOff = "db160_lamp_off.png"; b.spriteOn = "db160_lamp_on.png";
+        buttons.push_back (b);
+    };
+    lamp (1088, 573, 1167, 610, -1, 1, 2);
+    lamp (1224, 572, 1302, 610, -1, 0, 2);
+    lamp (1362, 573, 1440, 610, -1, 2, 2);
+    lamp (1017, 705, 1088, 745, pRatio, 40, 13);
+    for (auto [x0, x1, value, text] : { std::tuple<float, float, float, const char*> { 246, 330, 12, "COMP" }, { 334, 415, 0, "LIMIT" } })
+    {
+        Button b { rect (x0, 713, x1, 752), pKnee, value, false, text };
+        b.action = 12; b.spriteOff = "db160_key_off.png"; b.spriteOn = "db160_key_on.png";
+        buttons.push_back (b);
+    }
+
+    // vu-mètre : relevé sur l'image (centre 1251,8 ; 632,7) ; 0 VU = −18 dBFS en entrée / sortie
+    vu.db = { -40, -30, -20, -10, 0, 10, 20 };
+    vu.deg = { -29.6f, -20.2f, -10.8f, -0.1f, 10.2f, 19.6f, 29.3f };
+    vu.pivot = img (1251.8f, 632.7f);
+    vu.r0 = S (150); vu.r1 = S (290); vu.w = S (3.2f);
+    vu.minDeg = -32; vu.maxDeg = 32; vu.degPerDbOver = 1.0f;
+    vu.clip.addRoundedRectangle (rect (1050, 270, 1455, 490), S (14));
+    vu.limText = rect (1070, 448, 1200, 474);
+
+    // noms : le modèle à la place des logos de la maquette
+    faceExtra = [this, rect] (juce::Graphics& g)
+    {
+        auto draw = [&] (juce::Rectangle<float> r, float h, juce::Colour first, juce::Colour second, juce::Justification j)
+        {
+            juce::AttributedString as;
+            as.append ("DB-", look::font (h, 700), first);
+            as.append ("160X", look::font (h, 700), second);
+            as.setJustification (j);
+            as.draw (g, r);
+        };
+        draw (rect (228, 556, 460, 622), S (66), juce::Colour (0xfff2f0ea), juce::Colour (0xffd8231c), juce::Justification::centredLeft);
+        draw (rect (1256, 672, 1430, 734), S (54), juce::Colour (0xfff2f0ea), juce::Colour (0xfff2f0ea), juce::Justification::centredLeft);
+        draw (rect (1180, 398, 1324, 446), S (40), juce::Colour (0xe0201c18), juce::Colour (0xe0201c18), juce::Justification::centred);
+    };
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -744,6 +848,15 @@ juce::String FacadeView::textOf (int p) const
     if (model == Model::Opto2A && p == pOutput)
         return "Gain " + juce::String (juce::roundToInt ((v[pOutput] + 40.0f) / 0.8f)) + juce::String::fromUTF8 ("  ·  ")
              + SimpleView::valueText (model, v, pOutput);
+    if (p == pDbxAttack) return juce::String (v[p], v[p] < 10.0f ? 1 : 0) + " ms";
+    if (p == pDbxRelease) return juce::String (juce::roundToInt (v[p])) + " ms";
+    if (model == Model::DB160X && p == pRatio)
+    {
+        if (v[p] > 30.0f) return juce::String::fromUTF8 ("INFINITY+");
+        if (v[p] > 20.0f) return juce::String::fromUTF8 ("\xe2\x88\x9e : 1");
+        return juce::String (v[p], 1) + " : 1";
+    }
+    if (model == Model::DB160X && p == pOutput) return (v[p] >= 0.05f ? "+" : "") + juce::String (v[p], 1) + " dB";
     if (model == Model::BusCompG && p == pScHpf)
         return v[p] < 10.0f ? "SC filter off (" + juce::String (juce::roundToInt (scLastHz)) + " Hz)" : juce::String (juce::roundToInt (v[p])) + " Hz";
     if (model == Model::TubeOneB)
@@ -791,6 +904,8 @@ bool FacadeView::lit (const Button& b) const
         case 9: return proc.value (pScHpf) >= 10.0f;
         case 10: return b.value > 6.0f ? proc.value (pKnee) >= 9.0f : proc.value (pKnee) <= 3.0f;
         case 11: return proc.value (pLink) >= 50.0f;
+        case 12: return b.value > 6.0f ? proc.value (pKnee) >= 6.0f : proc.value (pKnee) < 6.0f;
+        case 13: return proc.value (pRatio) > 30.0f;
         case 4:
         {
             if (proc.value (pFetAll) >= 0.5f) return true;
@@ -853,6 +968,8 @@ void FacadeView::mouseDown (const juce::MouseEvent& e)
             proc.setValue (pKnee, isLit ? 6.0f : b.value);
             break;
         }
+        case 12: proc.setValue (pKnee, b.value); break;
+        case 13: proc.setValue (pRatio, proc.value (pRatio) > 30.0f ? 25.0f : 40.0f); break;
         case 11: proc.setValue (pLink, proc.value (pLink) >= 50.0f ? 0.0f : 100.0f); break;
         case 9:
             if (proc.value (pScHpf) >= 10.0f) { scLastHz = proc.value (pScHpf); proc.setValue (pScHpf, 0.0f); }
@@ -994,6 +1111,25 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
         }
     }
 
+    if (k.style == Style::Silver)
+    {
+        // chapeau argent : trait sombre ; jupe : trait blanc
+        juce::Path d;
+        d.startNewSubPath (k.c.getPointOnCircumference (k.p0, a));
+        d.lineTo (k.c.getPointOnCircumference (k.p1, a));
+        g.setColour (juce::Colour (hot ? 0xff2a2a2a : 0xff121212));
+        g.strokePath (d, juce::PathStrokeType (k.pw, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        if (k.t1 > 0)
+        {
+            juce::Path t;
+            t.startNewSubPath (k.c.getPointOnCircumference (k.t0, a));
+            t.lineTo (k.c.getPointOnCircumference (k.t1, a));
+            g.setColour (juce::Colour (0xfff2f0ea));
+            g.strokePath (t, juce::PathStrokeType (k.pw * 0.8f, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+        }
+    }
+    else
+    {
     // pointeur crème, avec une ombre légère
     const auto p0 = k.c.getPointOnCircumference (k.p0, a), p1 = k.c.getPointOnCircumference (k.p1, a);
     if (k.style != Style::Flat)
@@ -1006,6 +1142,7 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
     ptr.lineTo (p1);
     g.setColour (hot ? col::cream.brighter (0.2f) : col::cream);
     g.strokePath (ptr, juce::PathStrokeType (k.pw, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+    }
 
     if (k.style == Style::Flat)
     {
@@ -1021,8 +1158,8 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
     }
     else if (! k.valueBox.isEmpty())
     {
-        g.setColour (k.amber ? juce::Colour (0xfff2a33a) : col::cream.withAlpha (0.92f));
-        g.setFont (k.amber ? look::font (S (27), 600) : look::inter (S (25), true));
+        g.setColour (k.amber ? juce::Colour (0xfff2a33a) : k.whiteValue ? juce::Colour (0xfff4f2ee) : col::cream.withAlpha (0.92f));
+        g.setFont (k.amber ? look::font (S (27), 600) : k.whiteValue ? look::font (S (26), 600) : look::inter (S (25), true));
         g.drawFittedText (textOf (k.param), k.valueBox.toNearestInt(), juce::Justification::centred, 1, 0.6f);
     }
 }
@@ -1247,6 +1384,7 @@ void FacadeView::paint (juce::Graphics& g)
         g.drawImage (bg, rf (0, (float) tabsH, (float) logicalWidth, (float) fh), juce::RectanglePlacement::stretchToFit);
 
     paintVu (g);
+    if (faceExtra) faceExtra (g);
     if (! faceInMeter.isEmpty())
     {
         paintFaceMeter (g, faceInMeter, inLvl);

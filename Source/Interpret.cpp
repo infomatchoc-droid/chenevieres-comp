@@ -228,8 +228,9 @@ Eff interpret (Model m, const Values& v)
             else { e.ratio = 1000.0f; e.slope = -1.0f - (rp - 30.0f) / 10.0f; }   // -1 (inf) à -2 (-1:1)
             e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f);
             e.outputDb = clampf (e.outputDb, -20.0f, 20.0f);
-            e.attackProgram = true; e.attackMs = 15.0f;
-            e.releaseRateDbS = 125.0f; e.releaseMs = 80.0f;
+            // ATTACK et RELEASE de la façade : 15 ms et 160 ms (20 dB à 125 dB/s) par défaut, les valeurs de la fiche
+            e.attackProgram = true; e.attackMs = clampf (v[pDbxAttack], 0.1f, 200.0f);
+            e.releaseRateDbS = 20000.0f / clampf (v[pDbxRelease], 10.0f, 3000.0f); e.releaseMs = 80.0f;
             e.autoRelease = false;
             e.link = v[pLink] >= 50.0f ? 1.0f : 0.0f;
             e.sat = Sat::Transformer; e.satDrive = 0.05f;

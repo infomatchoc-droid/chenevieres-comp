@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -35,7 +35,7 @@ public:
     void settleMeters() { for (int i = 0; i < 80; ++i) timerCallback(); }
 
 private:
-    enum class Style { FetBig, FetSmall, FetRing, Flat };
+    enum class Style { FetBig, FetSmall, FetRing, Flat, Silver };
     struct Knob
     {
         int param;
@@ -48,6 +48,8 @@ private:
         juce::String label;             // style Flat seulement
         juce::Rectangle<float> valueBox;// valeur affichée en permanence (vide : bulle au survol)
         bool amber = false;             // valeur en ambre, dans un afficheur (Tube-One B)
+        bool whiteValue = false;        // valeur en blanc, police étroite (DB-160X)
+        float t0 = 0, t1 = 0;           // Silver : trait blanc sur la jupe
         std::function<float()> customPos;          // boutons qui pilotent plus d'un paramètre
         std::function<void (float)> customSet;
     };
@@ -71,6 +73,7 @@ private:
     void buildTubeOneB();
     void buildBusCompG();
     void buildA2500();
+    void buildDB160X();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -120,6 +123,7 @@ private:
     std::vector<juce::Point<float>> tubes;   // lampes qui s'éclairent avec le niveau de sortie
     float lastEmph = 50.0f;
     std::vector<float> dividers;
+    std::function<void (juce::Graphics&)> faceExtra;   // dessin propre au modèle (noms, logos)
 
     int hoverKnob = -1, hoverButton = -1, dragKnob = -1;
     float dragPos = 0, lastY = 0;

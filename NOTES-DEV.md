@@ -203,3 +203,6 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
   la fréquence) ; MAKE UP jusqu'à +24 dB (avant +15) ; mesures à diodes sur la façade.
 - A-2500 : logo bleu de la maquette retiré (trop proche d'une marque), médaillon de Pistache à la place ; KNEE SOFT/HARD
   (second appui = MED) ; 3e touche de TYPE = LINK (100 % / 0 %) ; release jusqu'à 5 s (avant 3 s) ; ratio à 6 crans.
+- DB-160X : logos de marque de la maquette effacés, nom du modèle dessiné à la place ; ATTACK / RELEASE de la façade =
+  dbxattack (15 ms, échelle de l'attaque dépendante du dépassement) et dbxrelease (160 ms pour 20 dB = 125 dB/s) ;
+  MODE COMP = genou OverEasy, LIMIT = genou dur ; INFINITY+ = ratio 40 (−1:1).

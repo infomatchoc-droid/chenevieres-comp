@@ -314,7 +314,8 @@ void Engine::process (float* const* ch, int numCh, int n, const float* const* sc
                 {
                     // dbx : plus le dépassement est grand, plus l'attaque est rapide
                     const float d = std::max (1.0f, L - eff.thresholdDb);   // dépassement du seuil en entrée
-                    const float ms = std::clamp (8.0f * std::pow (10.0f / d, 1.45f), 1.0f, 60.0f)   /* 15 / 5 / 3 ms mesurés avec la détection RMS */;
+                    const float k = eff.attackMs / 15.0f;   // bouton ATTACK de la façade (15 ms = fiche)
+                    const float ms = std::clamp (8.0f * k * std::pow (10.0f / d, 1.45f), 1.0f * k, 60.0f * k)   /* 15 / 5 / 3 ms mesurés avec la détection RMS */;
                     a = std::exp (-1.0f / (ms * 0.001f * (float) fs));
                 }
                 e = target + a * (e - target);
