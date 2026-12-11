@@ -38,6 +38,8 @@ public:
     void resized() override;
     void applyScale (float s);
     float effectiveScale() const;
+    void parentHierarchyChanged() override { triggerAsyncUpdate(); }   // fenêtre ouverte : l'écran réel est connu
+    void moved() override;
 
 private:
     void parameterChanged (const juce::String&, float) override { triggerAsyncUpdate(); }
@@ -45,4 +47,6 @@ private:
 
     CompProcessor& proc;
     EditorContent content;
+    bool applying = false;
+    int lastDisplayTop = -1;
 };
