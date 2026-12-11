@@ -209,3 +209,6 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
 - Pressor-X : INPUT = −18 dB − seuil (0 = réglage d'usine) ; touches RATIO / Opto (10:1) / Nuke ; AUDIO DETECTOR RMS/Peak =
   nouveau paramètre pxpeak ; SATURATION Off/1/2/3 = pThd 0/3,3/6,7/10 (+0,05 de drive par point) ; HP SC = pDetector 1.
 - Bandeau : MIX ajouté pour toute façade qui n'a pas de bouton MIX (A-2500, DB-160X, Pressor-X, Opto-2A).
+- Fair-670 : RATIO = fairratio (ratio de départ du vari-mu, 2:1 = d'origine) ; ATTACK = fairatttc (0 = suit le TIME
+  CONSTANT, 1-6 = attaque de cette position) ; RELEASE = TIME CONSTANT 1-6 ; voyant AUTO RELEASE = positions 5 et 6 ;
+  INPUT descend à −24 dB.

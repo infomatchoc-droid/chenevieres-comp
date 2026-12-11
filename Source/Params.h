@@ -59,6 +59,8 @@ enum P : int
     pDbxAttack,   // DB-160X (façade) : attaque à 10 dB de dépassement, 0,1 à 200 ms
     pDbxRelease,  // DB-160X (façade) : temps de retour de 20 dB, 10 à 3000 ms
     pPxPeak,      // Pressor-X (façade) : détecteur crête (sinon RMS)
+    pFairAttTc,   // Fair-670 (façade) : position d'attaque 1 à 6 (0 = celle du TIME CONSTANT)
+    pFairRatio,   // Fair-670 (façade) : ratio de départ du vari-mu, 2:1 à 30:1
     numParams
 };
 
@@ -137,6 +139,8 @@ inline const ParamSpec& spec (int p)
         { "dbxattack",  "VCA attack",   Kind::Float,  0.1f, 200.0f, 15.0f, 4.5f, nullptr, "ms" },
         { "dbxrelease", "VCA release",  Kind::Float,  10.0f, 3000.0f, 160.0f, 170.0f, nullptr, "ms" },
         { "pxpeak",     "Peak detector",Kind::Bool,   0, 1, 0, 0, nullptr, "" },
+        { "fairatttc",  "Fair attack",  Kind::Float,  0.0f, 6.0f, 0.0f, 0, nullptr, "" },
+        { "fairratio",  "Fair ratio",   Kind::Float,  2.0f, 30.0f, 2.0f, 8.0f, nullptr, ":1" },
     }};
     return t[(std::size_t) p];
 }

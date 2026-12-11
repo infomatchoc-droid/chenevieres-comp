@@ -94,6 +94,7 @@ void FacadeView::rebuild()
     if (model == Model::A2500) buildA2500();
     if (model == Model::DB160X) buildDB160X();
     if (model == Model::PressorX) buildPressorX();
+    if (model == Model::Fair670) buildFair670();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -813,6 +814,79 @@ void FacadeView::buildPressorX()
     }
 }
 
+void FacadeView::buildFair670()
+{
+    bg = look::image ("fair_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 172.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float R, float a0, float sweep, std::function<float (float)> toVal, std::function<float (float)> toPos)
+    {
+        Knob k { param, img (x, y), S (R + 10), a0, sweep, std::move (toVal), std::move (toPos), Style::FetBig };
+        k.p0 = S (10); k.p1 = S (R > 70 ? 54 : 50); k.pw = S (8);
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    // INPUT / OUTPUT : −24 à +4 dB ; THRESHOLD : −30 à 0 dB
+    add (pInput, 193.5f, 503.5f, 77, 250.5f, 222, [] (float p) { return -24.0f + 28.0f * p; }, [] (float v) { return (v + 24.0f) / 28.0f; });
+    add (pOutput, 1065.5f, 504.5f, 78, 250.5f, 222, [] (float p) { return -24.0f + 28.0f * p; }, [] (float v) { return (v + 24.0f) / 28.0f; });
+    add (pThreshold, 240.5f, 780.5f, 65, 299.2f, 120, [] (float p) { return -30.0f + 30.0f * p; }, [] (float v) { return (v + 30.0f) / 30.0f; });
+    {
+        auto [tv, tp] = tableMap ({ 2, 4, 6, 10, 20, 30 }, { 335.7f, 388, 421.6f, 456.2f, 483.8f, 529.3f }, true);
+        add (pFairRatio, 492.5f, 777.5f, 64, 335.7f, 193.6f, tv, tp);
+    }
+    // ATTACK et RELEASE : les six positions du TIME CONSTANT (crans)
+    auto tcKnob = [&] (int param, float x, float y, std::vector<float> degs, std::function<int()> get, std::function<void (int)> set)
+    {
+        auto* k = add (param, x, y, 64, degs.front(), degs.back() - degs.front(), [] (float) { return 0.0f; }, [] (float) { return 0.0f; });
+        const float a0 = degs.front(), sw = degs.back() - degs.front();
+        k->customPos = [get, degs, a0, sw] { return (degs[(size_t) juce::jlimit (1, 6, get()) - 1] - a0) / sw; };
+        k->customSet = [set, degs, a0, sw] (float p)
+        {
+            const float a = a0 + p * sw;
+            int best = 1;
+            for (int i = 2; i <= 6; ++i) if (std::abs (degs[(size_t) i - 1] - a) < std::abs (degs[(size_t) best - 1] - a)) best = i;
+            set (best);
+        };
+    };
+    tcKnob (pFairAttTc, 763.5f, 779.5f, { 273.4f, 305, 341.6f, 380.1f, 416.6f, 446.7f },
+            [this] { const int a = (int) std::lround (proc.value (pFairAttTc)); return a >= 1 ? a : (int) std::lround (proc.value (pTimeConst)); },
+            [this] (int i) { proc.setValue (pFairAttTc, (float) i); });
+    tcKnob (pTimeConst, 1017.5f, 781.5f, { 270.9f, 305.4f, 342, 379.2f, 414.9f, 448 },
+            [this] { return (int) std::lround (proc.value (pTimeConst)); },
+            [this] (int i) { proc.setValue (pTimeConst, (float) i); });
+
+    // METER : levier vers GAIN REDUCTION ou vers OUTPUT LEVEL (clic aussi sur les libellés)
+    {
+        Button b { rect (210, 948, 278, 1016), -1, 0, false, "" };
+        b.action = 18; b.spriteOff = "fair_tog_a.png"; b.spriteOn = "fair_tog_b.png";
+        buttons.push_back (b);
+        Button c { rect (110, 962, 212, 1008), -1, 0, false, "" }; c.action = 2; c.invisible = true; buttons.push_back (c);
+        Button d { rect (284, 962, 372, 1008), -1, 2, false, "" }; d.action = 2; d.invisible = true; buttons.push_back (d);
+    }
+    // AUTO RELEASE : voyant des positions 5 et 6 ; un clic y passe (ou revient en 4)
+    leds.push_back ({ rect (998, 969, 1026, 997), [this] { return proc.value (pTimeConst) >= 4.5f ? 1.0f : 0.0f; }, false });
+    {
+        Button l { rect (930, 925, 1095, 1010), -1, 0, false, "" }; l.action = 17; l.invisible = true;
+        buttons.push_back (l);
+    }
+    for (auto p : { juce::Point<float> { 192, 1170 }, { 312, 1170 }, { 943, 1170 }, { 1062, 1170 } })
+        tubes.push_back (img (p.x, p.y));
+
+    // vu-mètre : relevé sur l'image (centre 624,8 ; 730,9)
+    vu.db = { -30, -20, -15, -10, -8, -6, -4, -2, 0 };
+    vu.deg = { -33.8f, -22.8f, -15.2f, -5.8f, 1.8f, 8.9f, 17.1f, 25.3f, 34.2f };
+    vu.pivot = img (624.8f, 730.9f);
+    vu.r0 = S (214); vu.r1 = S (345); vu.w = S (4.0f);
+    vu.minDeg = -37; vu.maxDeg = 37; vu.degPerDbOver = 1.0f;
+    vu.clip.addRoundedRectangle (rect (380, 330, 878, 522), S (40));
+    vu.limText = rect (430, 474, 560, 498);
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -930,6 +1004,19 @@ void FacadeView::setPos (const Knob& k, float pos)
 juce::String FacadeView::textOf (int p) const
 {
     const Values v = proc.values();
+    if (model == Model::Fair670)
+    {
+        const Eff e = interpret (model, v);
+        if (p == pFairRatio) return juce::String (v[p], v[p] < 10 ? 1 : 0) + " : 1";
+        if (p == pFairAttTc) return juce::String ("Attack ") + juce::String (e.attackMs, 1) + " ms";
+        if (p == pTimeConst)
+        {
+            const int tc = (int) std::lround (v[p]);
+            return "Time constant " + juce::String (tc) + juce::String::fromUTF8 ("  ·  release ")
+                 + (tc >= 5 ? juce::String ("auto") : juce::String (e.releaseMs / 1000.0f, 1) + " s");
+        }
+        if (p == pInput || p == pOutput) return (v[p] >= 0.05f ? "+" : "") + juce::String (v[p], 1) + " dB";
+    }
     if (model == Model::PressorX && p == pThreshold)
     {
         const float in = -18.0f - v[pThreshold];
@@ -1011,6 +1098,7 @@ bool FacadeView::lit (const Button& b) const
             return best == b.value;
         }
         case 15: return proc.value (pDetector) > 0.5f && proc.value (pDetector) < 1.5f;
+        case 18: return proc.vuMode == 2;
         case 16: return std::abs (proc.value (pThd) - b.value) < 0.8f;
         case 4:
         {
@@ -1076,6 +1164,8 @@ void FacadeView::mouseDown (const juce::MouseEvent& e)
         }
         case 12: proc.setValue (pKnee, b.value); break;
         case 14: proc.setValue (pRatio, b.value); break;
+        case 17: proc.setValue (pTimeConst, proc.value (pTimeConst) >= 4.5f ? 4.0f : 5.0f); break;
+        case 18: proc.vuMode = proc.vuMode == 2 ? 0 : 2; break;
         case 15: proc.setValue (pDetector, proc.value (pDetector) > 0.5f && proc.value (pDetector) < 1.5f ? 0.0f : 1.0f); break;
         case 16: proc.setValue (pThd, b.value); break;
         case 13: proc.setValue (pRatio, proc.value (pRatio) > 30.0f ? 25.0f : 40.0f); break;

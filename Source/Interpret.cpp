@@ -282,16 +282,18 @@ Eff interpret (Model m, const Values& v)
             // < 1 % de distorsion à 10 dB de limitation ; 20 Hz-15 kHz.
             const auto t = timeConst (v.choice (pTimeConst));
             e.detector = Detector::VariMu;
-            e.varimuR0 = limit ? 4.0f : 2.0f;
+            const float r0 = clampf (v[pFairRatio], 2.0f, 30.0f);      // RATIO de la façade (2:1 = d'origine)
+            e.varimuR0 = limit ? std::max (4.0f, r0) : r0;
             e.varimuK = 1.0f;                 // ratio local 2:1 au seuil, ~22:1 à 20 dB, 30:1 à 28 dB
             e.kneeDb = 6.0f;
-            e.attackMs = t.attackMs;
+            const int attTc = (int) std::lround (v[pFairAttTc]);          // ATTACK de la façade (0 = suit le TIME CONSTANT)
+            e.attackMs = attTc >= 1 ? timeConst (attTc).attackMs : t.attackMs;
             e.releaseMs = t.releaseMs;
             e.releaseSlowMs = t.slowMs;
             e.autoRelease = t.program;
             e.releaseGeometric = true;
             e.programMs = v.choice (pTimeConst) == 6 ? 2500.0f : 800.0f;   // position 6 : 25 s seulement si ça dure
-            e.inputDb = clampf (v[pInput], -20.0f, 20.0f);
+            e.inputDb = clampf (v[pInput], -24.0f, 20.0f);
             e.outputDb = clampf (e.outputDb, -20.0f, 20.0f);
             e.thresholdDb = clampf (e.thresholdDb, -30.0f, 0.0f);
             e.sat = Sat::Tube; e.satDrive = 0.16f; e.satGrMod = 0.15f;
