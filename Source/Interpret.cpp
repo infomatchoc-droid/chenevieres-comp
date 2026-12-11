@@ -249,7 +249,7 @@ Eff interpret (Model m, const Values& v)
             const bool nuke = rp > 25.0f;
             e.ratio = nuke ? 1000.0f : snap (rp, r, 7, true);
             const bool opto = ! nuke && e.ratio > 8.0f && e.ratio < 15.0f;
-            e.detector = opto ? Detector::Opto : Detector::Rms;
+            e.detector = opto ? Detector::Opto : (v.on (pPxPeak) ? Detector::Peak : Detector::Rms);   // AUDIO DETECTOR de la façade
             e.rmsMs = 1.0f;
             e.attackMs = clampf (e.attackMs, 0.05f, 50.0f);
             e.releaseMs = clampf (e.releaseMs, 50.0f, opto ? 20000.0f : 3500.0f);
@@ -259,6 +259,7 @@ Eff interpret (Model m, const Values& v)
             e.inputDb = 0.0f;
             e.sat = Sat::Tube; e.satDrive = 0.1f;          // mode propre : un peu d'harmonique 2
             e.satPreGain = true;                           // la couleur vient de l'étage d'entrée
+            e.satDrive += 0.05f * clampf (v[pThd], 0.0f, 10.0f);   // SATURATION de la façade : Off / 1 / 2 / 3
             e.dist2 = v.on (pDist2) ? 0.25f : 0.0f;
             e.dist3 = v.on (pDist3) ? 0.4f : 0.0f;
             if (v.on (pFetAll))

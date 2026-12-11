@@ -206,3 +206,6 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
 - DB-160X : logos de marque de la maquette effacés, nom du modèle dessiné à la place ; ATTACK / RELEASE de la façade =
   dbxattack (15 ms, échelle de l'attaque dépendante du dépassement) et dbxrelease (160 ms pour 20 dB = 125 dB/s) ;
   MODE COMP = genou OverEasy, LIMIT = genou dur ; INFINITY+ = ratio 40 (−1:1).
+- Pressor-X : INPUT = −18 dB − seuil (0 = réglage d'usine) ; touches RATIO / Opto (10:1) / Nuke ; AUDIO DETECTOR RMS/Peak =
+  nouveau paramètre pxpeak ; SATURATION Off/1/2/3 = pThd 0/3,3/6,7/10 (+0,05 de drive par point) ; HP SC = pDetector 1.
+- Bandeau : MIX ajouté pour toute façade qui n'a pas de bouton MIX (A-2500, DB-160X, Pressor-X, Opto-2A).

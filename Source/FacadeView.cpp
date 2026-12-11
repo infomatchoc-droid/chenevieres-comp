@@ -93,6 +93,7 @@ void FacadeView::rebuild()
     if (model == Model::BusCompG) buildBusCompG();
     if (model == Model::A2500) buildA2500();
     if (model == Model::DB160X) buildDB160X();
+    if (model == Model::PressorX) buildPressorX();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -727,6 +728,91 @@ void FacadeView::buildDB160X()
     };
 }
 
+void FacadeView::buildPressorX()
+{
+    bg = look::image ("pressor_bg.jpg");
+    scale = (float) logicalWidth / 1685.0f;
+    imgY0 = 220.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, std::vector<float> vals, std::vector<float> degs, bool logScale)
+    {
+        auto [tv, tp] = tableMap (vals, degs, logScale);
+        Knob k { param, img (x, y), S (70), degs.front(), degs.back() - degs.front(), tv, tp, Style::Silver };
+        k.p0 = S (9); k.p1 = S (50); k.pw = S (7);
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    const std::vector<float> dbSteps { -10, -6, -4, -2, 0, 2, 4, 6, 10 };
+    const std::vector<float> dbDegs { 248.5f, 268, 300, 330, 360, 390, 420, 452, 471.5f };
+    // INPUT pousse le signal vers le seuil (0 = −18 dB, le réglage d'usine) ; OUTPUT : gain de sortie
+    {
+        auto* in = add (pThreshold, 343.5f, 597.5f, dbSteps, dbDegs, false);
+        auto [tv, tp] = tableMap (dbSteps, dbDegs, false);
+        in->toVal = [tv = tv] (float p) { return -18.0f - tv (p); };
+        in->toPos = [tp = tp] (float v) { return tp (-18.0f - v); };
+    }
+    add (pOutput, 1334.0f, 606.0f, dbSteps, dbDegs, false);
+    add (pAttack, 662.5f, 606.0f, { 0.5f, 1, 2, 3, 5, 7, 10, 30, 50 }, { 230, 255, 282, 307.5f, 360, 387, 409, 432, 456 }, true);
+    add (pRelease, 1001.0f, 606.0f, { 50, 100, 200, 300, 500, 1000, 2000, 3000, 3500 },
+         { 243.4f, 268, 299, 327.4f, 358, 389.8f, 421.3f, 452, 459.5f }, true);
+
+    // gains d'entrée et de sortie, dans les colonnes de mesure
+    faceTrims = true;
+    for (auto [param, x, y] : { std::tuple<int, float, float> { pTrimIn, 64.5f, 670.5f }, { pTrimOut, 1625.5f, 671.5f } })
+    {
+        auto* pr = proc.param (param);
+        Knob k { param, img (x, y), S (40), 225, 270, [pr] (float p) { return pr->convertFrom0to1 (p); },
+                 [pr] (float v) { return pr->convertTo0to1 (v); }, Style::FetSmall };
+        k.p0 = S (4); k.p1 = S (27); k.pw = S (5);
+        k.valueBox = rect (x - 34, 704, x + 34, 732);
+        knobs.push_back (std::move (k));
+    }
+    faceInMeter = rect (56, 293, 103, 619);
+    faceOutMeter = rect (1617, 293, 1664, 619);
+    for (auto [db, y] : { std::pair<float, float> { 6, 293 }, { 0, 329 }, { -6, 368 }, { -12, 407 }, { -18, 446 },
+                          { -24, 483 }, { -36, 535 }, { -48, 575 }, { -60, 619 } })
+        meterScale.push_back ({ db, img (0, y).y });
+
+    // touches carrées : image éteinte / allumée, libellés imprimés au-dessus
+    auto btn = [&] (float x0, float y0, float x1, float y1, int param, float value, int action, bool toggle = false)
+    {
+        Button b { rect (x0, y0, x1, y1), param, value, toggle, "" };
+        b.action = action; b.spriteOff = "pressor_btn_off.png"; b.spriteOn = "pressor_btn_on.png";
+        buttons.push_back (b);
+    };
+    const float rx[8][2] { { 1095, 1140 }, { 1155, 1196 }, { 1205, 1246 }, { 1255, 1299 }, { 1305, 1345 }, { 1352.5f, 1392.5f }, { 1405, 1446 }, { 1456, 1496 } };
+    const float rv[8] { 1, 2, 3, 4, 6, 10, 20, 30 };
+    for (int i = 0; i < 8; ++i) btn (rx[i][0], 311, rx[i][1], 340, pRatio, rv[i], 14);
+    btn (296, 407.5f, 349, 437.5f, pRatio, 10, 14);          // Opto = 10:1
+    btn (371, 407.5f, 421, 437.5f, pRatio, 30, 14);          // Nuke
+    btn (446, 407.5f, 495, 437.5f, pFetAll, 1, 0, true);     // British
+    btn (520, 407.5f, 571, 437.5f, pDist2, 1, 0, true);
+    btn (597.5f, 407.5f, 648.5f, 437.5f, pDist3, 1, 0, true);
+    btn (766, 407.5f, 805, 437.5f, pDetector, 1, 15);        // HP SC
+    btn (930, 407.5f, 983.5f, 437.5f, pPxPeak, 0, 0);        // RMS
+    btn (1010, 407.5f, 1061, 437.5f, pPxPeak, 1, 0);         // Peak
+    btn (1152.5f, 407.5f, 1188.5f, 435, pLink, 100, 11);     // LINK
+    const float sx[4][2] { { 1287.5f, 1320 }, { 1339, 1371 }, { 1390, 1425 }, { 1442.5f, 1475 } };
+    for (int i = 0; i < 4; ++i) btn (sx[i][0], 425, sx[i][1], 447.5f, pThd, (float) i * 10.0f / 3.0f, 16);
+
+    // diodes de réduction de gain : 40 … 1 dB
+    const float ledDb[11] { 40, 30, 20, 15, 10, 8, 6, 4, 3, 2, 1 };
+    const float ledX[11] { 625, 664, 702.5f, 742.5f, 781, 820, 859, 898, 938, 977.5f, 1015 };
+    const juce::uint32 ledCol[11] { 0xffe8231c, 0xffe8231c, 0xffe8231c, 0xffe8231c, 0xffff7a10, 0xffffb21c, 0xffffc81c,
+                                    0xfff2e01c, 0xffd8ea1c, 0xff8ee81c, 0xff3ce81c };
+    for (int i = 0; i < 11; ++i)
+    {
+        const float th = ledDb[i];
+        Led l { rect (ledX[i] - 9, 316, ledX[i] + 9, 334), [this, th] { return juce::jlimit (0.0f, 1.0f, (-grLvl - th) / (0.25f * th) + 1.0f); }, false };
+        l.colour = juce::Colour (ledCol[i]);
+        leds.push_back (l);
+    }
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -766,9 +852,11 @@ void FacadeView::buildStrip (float y)
             addFlatKnob (pTrimIn, { x + 40, t + 92 }, 20, "");
             inMeter = rf (x + 72, t + 30, 22, 108);
         } });
+    const bool mixOnFace = std::any_of (knobs.begin(), knobs.end(), [] (const Knob& k) { return k.param == pMix; });
+    if (! mixOnFace)
+        sec.push_back ({ 96, [&] (float x) { caption (x, 96, "MIX"); addFlatKnob (pMix, { x + 48, t + 92 }, 22, ""); } });
     if (model == Model::Opto2A)
     {
-        sec.push_back ({ 96, [&] (float x) { caption (x, 96, "MIX"); addFlatKnob (pMix, { x + 48, t + 92 }, 22, ""); } });
         sec.push_back ({ 110, [&] (float x) { caption (x, 110, "EMPHASIS (R37)"); addFlatKnob (pEmphasis, { x + 55, t + 92 }, 22, ""); } });
     }
     if (model == Model::BusCompG)
@@ -842,6 +930,12 @@ void FacadeView::setPos (const Knob& k, float pos)
 juce::String FacadeView::textOf (int p) const
 {
     const Values v = proc.values();
+    if (model == Model::PressorX && p == pThreshold)
+    {
+        const float in = -18.0f - v[pThreshold];
+        return "Input " + juce::String (in >= 0.05f ? "+" : "") + juce::String (in, 1) + juce::String::fromUTF8 (" dB  ·  seuil ")
+             + SimpleView::valueText (model, v, pThreshold);
+    }
     if (model == Model::Opto2A && p == pThreshold)
         return "Peak reduction " + juce::String (juce::roundToInt (-v[pThreshold] / 0.6f)) + juce::String::fromUTF8 ("  ·  seuil ")
              + SimpleView::valueText (model, v, pThreshold);
@@ -906,6 +1000,18 @@ bool FacadeView::lit (const Button& b) const
         case 11: return proc.value (pLink) >= 50.0f;
         case 12: return b.value > 6.0f ? proc.value (pKnee) >= 6.0f : proc.value (pKnee) < 6.0f;
         case 13: return proc.value (pRatio) > 30.0f;
+        case 14:
+        {
+            const float r = proc.value (pRatio);
+            if (r > 25.0f) return b.value > 25.0f;
+            if (b.value > 25.0f) return false;
+            const float steps[] { 1, 2, 3, 4, 6, 10, 20 };
+            float best = 1;
+            for (float st : steps) if (std::abs (std::log (r / st)) < std::abs (std::log (r / best))) best = st;
+            return best == b.value;
+        }
+        case 15: return proc.value (pDetector) > 0.5f && proc.value (pDetector) < 1.5f;
+        case 16: return std::abs (proc.value (pThd) - b.value) < 0.8f;
         case 4:
         {
             if (proc.value (pFetAll) >= 0.5f) return true;
@@ -969,6 +1075,9 @@ void FacadeView::mouseDown (const juce::MouseEvent& e)
             break;
         }
         case 12: proc.setValue (pKnee, b.value); break;
+        case 14: proc.setValue (pRatio, b.value); break;
+        case 15: proc.setValue (pDetector, proc.value (pDetector) > 0.5f && proc.value (pDetector) < 1.5f ? 0.0f : 1.0f); break;
+        case 16: proc.setValue (pThd, b.value); break;
         case 13: proc.setValue (pRatio, proc.value (pRatio) > 30.0f ? 25.0f : 40.0f); break;
         case 11: proc.setValue (pLink, proc.value (pLink) >= 50.0f ? 0.0f : 100.0f); break;
         case 9:
@@ -1408,7 +1517,7 @@ void FacadeView::paint (juce::Graphics& g)
         if (on)
         {
             const float R = box.getWidth() * 1.3f;
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffa020).withAlpha (0.56f * k), c.x, c.y, juce::Colour (0x00ffa020), c.x + R, c.y, true));
+            g.setGradientFill (juce::ColourGradient (led.colour.withAlpha (0.56f * k), c.x, c.y, led.colour.withAlpha (0.0f), c.x + R, c.y, true));
             g.fillEllipse (c.x - R, c.y - R, 2 * R, 2 * R);
         }
         if (led.rim)
@@ -1416,13 +1525,14 @@ void FacadeView::paint (juce::Graphics& g)
             g.setColour (juce::Colour (0xff6b5a44));
             g.fillEllipse (box.expanded (S (2.5f)));
         }
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff6a3a12), c.x - S (3), c.y - S (3), juce::Colour (0xff2a1606), c.x + box.getWidth() * 0.5f, c.y, true));
+        g.setGradientFill (juce::ColourGradient (led.colour.withMultipliedBrightness (0.42f).withMultipliedSaturation (0.8f), c.x - S (3), c.y - S (3),
+                                                 led.colour.withMultipliedBrightness (0.16f), c.x + box.getWidth() * 0.5f, c.y, true));
         g.fillEllipse (box);
         if (on)
         {
             juce::Graphics::ScopedSaveState st (g);
             g.setOpacity (k);
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffff4c0), c.x, c.y, juce::Colour (0xffff8a10), c.x + box.getWidth() * 0.5f, c.y, true));
+            g.setGradientFill (juce::ColourGradient (led.colour.interpolatedWith (juce::Colours::white, 0.7f), c.x, c.y, led.colour, c.x + box.getWidth() * 0.5f, c.y, true));
             g.fillEllipse (box);
         }
     }

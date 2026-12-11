@@ -58,6 +58,7 @@ enum P : int
     pOptRatio,    // Opto-3A (façade) : ratio en COMP, 3:1 à l'infini (40 = ∞)
     pDbxAttack,   // DB-160X (façade) : attaque à 10 dB de dépassement, 0,1 à 200 ms
     pDbxRelease,  // DB-160X (façade) : temps de retour de 20 dB, 10 à 3000 ms
+    pPxPeak,      // Pressor-X (façade) : détecteur crête (sinon RMS)
     numParams
 };
 
@@ -135,6 +136,7 @@ inline const ParamSpec& spec (int p)
         { "optratio",   "Opto ratio",   Kind::Float,  3.0f, 40.0f, 3.5f, 11.0f, nullptr, ":1" },
         { "dbxattack",  "VCA attack",   Kind::Float,  0.1f, 200.0f, 15.0f, 4.5f, nullptr, "ms" },
         { "dbxrelease", "VCA release",  Kind::Float,  10.0f, 3000.0f, 160.0f, 170.0f, nullptr, "ms" },
+        { "pxpeak",     "Peak detector",Kind::Bool,   0, 1, 0, 0, nullptr, "" },
     }};
     return t[(std::size_t) p];
 }

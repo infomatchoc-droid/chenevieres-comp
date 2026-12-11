@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -74,6 +74,7 @@ private:
     void buildBusCompG();
     void buildA2500();
     void buildDB160X();
+    void buildPressorX();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }
@@ -118,7 +119,7 @@ private:
     std::vector<std::pair<float, float>> meterScale;   // dB -> y (vue) des mesures de la façade
     float meterSeg = 0;                 // hauteur d'un segment des mesures à diodes (0 : barre continue)
     float scLastHz = 100.0f;            // fréquence du filtre du sidechain gardée quand on le coupe
-    struct Led { juce::Rectangle<float> box; std::function<float()> level; bool rim = true; };
+    struct Led { juce::Rectangle<float> box; std::function<float()> level; bool rim = true; juce::Colour colour { 0xffff8a10 }; };
     std::vector<Led> leds;
     std::vector<juce::Point<float>> tubes;   // lampes qui s'éclairent avec le niveau de sortie
     float lastEmph = 50.0f;
