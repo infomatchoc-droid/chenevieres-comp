@@ -441,7 +441,7 @@ Eff interpret (Model m, const Values& v)
             e.inputDb = clampf (v[pInput], -24.0f, 24.0f);
             e.detector = v.choice (pDetector) == 1 ? Detector::Rms : Detector::Peak;
             e.rmsMs = 10.0f;
-            e.autoRelease = true;   // tous les styles sont dépendants du programme
+            e.autoRelease = v.on (pPcAutoRel);   // tous les styles dépendent du programme, sauf si AUTO RELEASE est coupé
             e.releaseSlowMs = e.releaseMs * 2.0f;
             switch (v.choice (pProMode))
             {

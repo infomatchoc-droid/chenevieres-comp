@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster || m == comp::Model::N3309 || m == comp::Model::ZenerX; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV || m == comp::Model::ShadowMaster || m == comp::Model::N3309 || m == comp::Model::ZenerX || m == comp::Model::ProCX; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -51,6 +51,7 @@ private:
         bool whiteValue = false;        // valeur en blanc, police étroite (DB-160X)
         bool goldValue = false;         // valeur dorée (Vari-Mu V)
         bool darkPointer = false;       // FetRing : trait sombre (chapeau argent)
+        juce::Colour ringCol, trackCol, valueColour;   // couleurs propres (transparentes : celles par défaut)
         float t0 = 0, t1 = 0;           // Silver : trait blanc sur la jupe
         std::function<float()> customPos;          // boutons qui pilotent plus d'un paramètre
         std::function<void (float)> customSet;
@@ -65,6 +66,7 @@ private:
         int action = 0;                 // 1 modèle, 2 vu-mètre, 3 bandeau, 4 ratio du FET, 6 vu-mètre suivant, 7 emphasis on/off
         juce::String spriteOff, spriteOn; // vide : bouton plat
         bool invisible = false;         // zone cliquable seulement
+        int look = 0;                   // 1 interrupteur, 2 segment, 3 onglet, 4 menu déroulant (Pro-CX)
     };
 
     void timerCallback() override;
@@ -82,6 +84,8 @@ private:
     void buildShadowMaster();
     void buildN3309();
     void buildZenerX();
+    void buildProCX();
+    void paintProDisplay (juce::Graphics&);
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }

@@ -226,3 +226,6 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
   CHARACTER = zxchar (drive × 0,6 / 1 / 1,8, Classic = d'origine) ; KNEE ×(pKnee/6) ; ATTACK 11 crans (selon Comp 1/2),
   RELEASE 21 crans ; THD 0..5 = pThd 0..10 ; AUTO RELEASE actif ; GRAPH dessine la courbe dans le cadran ;
   Comp 1 / Comp 2 dans le bandeau.
+- Pro-CX : écran dessiné par le code (GRAPH : courbe + point ; METER : barres ; SIDE CHAIN : réglages), onglet gardé
+  dans l'état (pctab) ; STYLE par menu ; AUTO RELEASE = pcautorel (en service par défaut, comme avant) sauf en
+  Mastering (pAutoRelease, comme avant) ; LOOKAHEAD affiché mais pas encore disponible (il faut gérer la latence).

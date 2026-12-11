@@ -38,6 +38,7 @@ int main (int argc, char** argv)
         if (o == "graph") { p->graphView = true; continue; }
         if (o == "sidechain") { p->scView = true; continue; }
         if (o == "strip") { p->stripOpen = true; continue; }
+        if (key0 (o) == "pctab") { p->pcTab = o.fromFirstOccurrenceOf ("=", false, false).getIntValue(); continue; }
         if (key0 (o) == "vu") { p->vuMode = o.fromFirstOccurrenceOf ("=", false, false).getIntValue(); continue; }
         const auto key = o.upToFirstOccurrenceOf ("=", false, false), val = o.fromFirstOccurrenceOf ("=", false, false);
         if (key == "scale") { scale = val.getFloatValue(); continue; }

@@ -68,6 +68,7 @@ enum P : int
     pN33Attack,   // N-3309 (façade) : attaque du compresseur, 1 à 20 ms (doublée en SLOW)
     pZxRatio,     // Zener-X (façade) : ratio en COMP, 1,5:1 à 20:1 (2:1 = d'origine)
     pZxChar,      // Zener-X (façade) : CHARACTER Smooth / Classic / Push
+    pPcAutoRel,   // Pro-CX (façade) : release dépendant du programme (tous les styles sauf Mastering)
     numParams
 };
 
@@ -155,6 +156,7 @@ inline const ParamSpec& spec (int p)
         { "n33attack",  "Diode attack", Kind::Float,  1.0f, 20.0f, 3.0f, 4.5f, nullptr, "ms" },
         { "zxratio",    "Zener ratio",  Kind::Float,  1.5f, 20.0f, 2.0f, 5.0f, nullptr, ":1" },
         { "zxchar",     "Zener character", Kind::Choice, 0, 2, 1, 0, "Smooth|Classic|Push", "" },
+        { "pcautorel",  "Program release", Kind::Bool, 0, 1, 1, 0, nullptr, "" },
     }};
     return t[(std::size_t) p];
 }

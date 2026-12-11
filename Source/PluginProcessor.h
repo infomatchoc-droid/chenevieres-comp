@@ -56,6 +56,7 @@ public:
     bool scView = false, graphView = false;
     int vuMode = 0;                  // façades : vu-mètre en GR (0), IN (1) ou OUT (2)
     bool stripOpen = false;          // façades : bandeau des réglages communs déplié
+    int pcTab = 0;                   // Pro-CX : écran GRAPH (0), METER (1), SIDE CHAIN (2)
           // vue Side Chain (sinon Output), vue Graph (sinon Meter)
 
     // mesures (dB) lues par l'interface
