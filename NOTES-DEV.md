@@ -212,3 +212,5 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
 - Fair-670 : RATIO = fairratio (ratio de départ du vari-mu, 2:1 = d'origine) ; ATTACK = fairatttc (0 = suit le TIME
   CONSTANT, 1-6 = attaque de cette position) ; RELEASE = TIME CONSTANT 1-6 ; voyant AUTO RELEASE = positions 5 et 6 ;
   INPUT descend à −24 dB.
+- Vari-Mu V : RATIO / ATTACK / RELEASE = vmratio (1,5:1), vmattack (25 ms), vmrelease (200 ms, continu au lieu des
+  5 crans) ; AUTO RELEASE = release dépendant du programme ; AUTO GAIN actif ; HP SC dans le bandeau.

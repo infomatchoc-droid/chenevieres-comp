@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500 || m == comp::Model::DB160X || m == comp::Model::PressorX || m == comp::Model::Fair670 || m == comp::Model::VariMuV; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -49,6 +49,7 @@ private:
         juce::Rectangle<float> valueBox;// valeur affichée en permanence (vide : bulle au survol)
         bool amber = false;             // valeur en ambre, dans un afficheur (Tube-One B)
         bool whiteValue = false;        // valeur en blanc, police étroite (DB-160X)
+        bool goldValue = false;         // valeur dorée (Vari-Mu V)
         float t0 = 0, t1 = 0;           // Silver : trait blanc sur la jupe
         std::function<float()> customPos;          // boutons qui pilotent plus d'un paramètre
         std::function<void (float)> customSet;
@@ -76,6 +77,7 @@ private:
     void buildDB160X();
     void buildPressorX();
     void buildFair670();
+    void buildVariMuV();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }

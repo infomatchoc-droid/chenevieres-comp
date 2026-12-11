@@ -95,6 +95,7 @@ void FacadeView::rebuild()
     if (model == Model::DB160X) buildDB160X();
     if (model == Model::PressorX) buildPressorX();
     if (model == Model::Fair670) buildFair670();
+    if (model == Model::VariMuV) buildVariMuV();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -887,6 +888,72 @@ void FacadeView::buildFair670()
     vu.limText = rect (430, 474, 560, 498);
 }
 
+void FacadeView::buildVariMuV()
+{
+    bg = look::image ("varimu_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 190.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float R, float a0, float sweep, std::function<float (float)> toVal,
+                    std::function<float (float)> toPos, juce::Rectangle<float> box)
+    {
+        Knob k { param, img (x, y), S (R + 10), a0, sweep, std::move (toVal), std::move (toPos), Style::FetBig };
+        k.p0 = S (R > 40 ? 18 : 8); k.p1 = S (R > 40 ? R - 8 : R - 4); k.pw = S (R > 40 ? 9 : 6);
+        k.valueBox = box; k.goldValue = true;
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    auto tab = [] (std::vector<float> vals, std::vector<float> degs) { return tableMap (vals, degs, true); };
+
+    add (pThreshold, 360, 711, 67, 241, 239, [] (float p) { return -30.0f + 30.0f * p; }, [] (float v) { return (v + 30.0f) / 30.0f; },
+         rect (306, 782, 418, 816));
+    { auto [tv, tp] = tab ({ 1, 1.5f, 2, 3, 4, 6, 10 }, { 245, 282, 319, 360, 403.7f, 437, 473.8f });
+      add (pVmRatio, 629, 713, 58, 245, 228.8f, tv, tp, rect (580, 778, 676, 812)); }
+    add (pOutput, 899, 709, 67, 241, 239, [] (float p) { return -20.0f + 40.0f * p; }, [] (float v) { return (v + 20.0f) / 40.0f; },
+         rect (846, 782, 950, 816));
+    { auto [tv, tp] = tab ({ 5, 15, 25, 35, 50, 70 }, { 250, 284, 321.7f, 364.5f, 406, 437 });
+      add (pVmAttack, 376.5f, 996.5f, 66, 250, 187, tv, tp, rect (320, 1064, 434, 1098)); }
+    { auto [tv, tp] = tab ({ 50, 100, 300, 600, 1200, 5000 }, { 274.2f, 306.8f, 361.5f, 414.8f, 445.9f, 475.2f });
+      add (pVmRelease, 876.5f, 995.5f, 66, 274.2f, 201, tv, tp, rect (826, 1064, 930, 1098)); }
+
+    // gains d'entrée et de sortie, dans les colonnes de mesure
+    faceTrims = true;
+    for (auto [param, x] : { std::pair<int, float> { pTrimIn, 110.5f }, { pTrimOut, 1140.5f } })
+    {
+        auto* pr = proc.param (param);
+        add (param, x, 966.5f, 34, 225, 270, [pr] (float p) { return pr->convertFrom0to1 (p); },
+             [pr] (float v) { return pr->convertTo0to1 (v); }, rect (x - 34, 1011, x + 34, 1041));
+    }
+    faceInMeter = rect (108, 472, 162, 884);
+    faceOutMeter = rect (1133, 472, 1184, 884);
+    for (auto [db, y] : { std::pair<float, float> { 6, 474 }, { 0, 511 }, { -6, 548 }, { -12, 586 }, { -18, 624 }, { -24, 662 },
+                          { -30, 700 }, { -36, 737 }, { -42, 774 }, { -48, 810 }, { -54, 847 }, { -60, 884 } })
+        meterScale.push_back ({ db, img (0, y).y });
+
+    // AUTO GAIN / AUTO RELEASE : pastilles allumées ou éteintes
+    for (auto [y0, y1, param, text] : { std::tuple<float, float, int, const char*> { 970, 1010, pAutoGain, "ON" }, { 1053, 1092, pAutoRelease, "AUTO" } })
+    {
+        Button b { rect (575, y0, 679, y1), param, 1, true, text };
+        b.spriteOff = "varimu_pill_off.png"; b.spriteOn = "varimu_pill_on.png";
+        buttons.push_back (b);
+    }
+    for (auto p : { juce::Point<float> { 172, 320 }, { 262, 320 }, { 990, 320 }, { 1082, 320 } })
+        tubes.push_back (img (p.x, p.y));
+
+    // vu-mètre : relevé sur l'image (centre 621,4 ; 747,8) ; l'aiguille s'arrête au-dessus de « COMPRESSION »
+    vu.db = { -30, -20, -10, -7, -5, -3, -2, -1, 0 };
+    vu.deg = { -35.7f, -26.0f, -13.7f, -6.8f, 1.5f, 10.6f, 18.1f, 25.2f, 35.7f };
+    vu.pivot = img (621.4f, 747.8f);
+    vu.r0 = S (238); vu.r1 = S (332); vu.w = S (4.0f);
+    vu.minDeg = -38; vu.maxDeg = 38; vu.degPerDbOver = 4.0f;
+    vu.clip.addRoundedRectangle (rect (362, 376, 896, 565), S (22));
+    vu.limText = rect (380, 540, 520, 562);
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -933,6 +1000,11 @@ void FacadeView::buildStrip (float y)
     {
         sec.push_back ({ 110, [&] (float x) { caption (x, 110, "EMPHASIS (R37)"); addFlatKnob (pEmphasis, { x + 55, t + 92 }, 22, ""); } });
     }
+    if (model == Model::VariMuV)
+        sec.push_back ({ 96, [&] (float x) {
+            caption (x, 96, "HP SC 100 Hz");
+            buttons.push_back ({ rf (x + 20, t + 32, 56, 24), pHfRolloff, 1, true, "ON" });
+        } });
     if (model == Model::BusCompG)
         sec.push_back ({ 96, [&] (float x) {
             caption (x, 96, "AUTO GAIN");
@@ -1004,6 +1076,13 @@ void FacadeView::setPos (const Knob& k, float pos)
 juce::String FacadeView::textOf (int p) const
 {
     const Values v = proc.values();
+    if (model == Model::VariMuV)
+    {
+        if (p == pVmRatio) return juce::String (v[p], 1) + " : 1";
+        if (p == pVmAttack) return juce::String (v[p], 1) + " ms";
+        if (p == pVmRelease) return v[p] >= 1000.0f ? juce::String (v[p] / 1000.0f, 2) + " s" : juce::String (juce::roundToInt (v[p])) + " ms";
+        if (p == pOutput || p == pThreshold) return (v[p] >= 0.05f ? "+" : "") + juce::String (v[p], 1) + " dB";
+    }
     if (model == Model::Fair670)
     {
         const Eff e = interpret (model, v);
@@ -1357,8 +1436,9 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
     }
     else if (! k.valueBox.isEmpty())
     {
-        g.setColour (k.amber ? juce::Colour (0xfff2a33a) : k.whiteValue ? juce::Colour (0xfff4f2ee) : col::cream.withAlpha (0.92f));
-        g.setFont (k.amber ? look::font (S (27), 600) : k.whiteValue ? look::font (S (26), 600) : look::inter (S (25), true));
+        g.setColour (k.amber ? juce::Colour (0xfff2a33a) : k.whiteValue ? juce::Colour (0xfff4f2ee)
+                     : k.goldValue ? juce::Colour (0xffe9cf9a) : col::cream.withAlpha (0.92f));
+        g.setFont (k.amber ? look::font (S (27), 600) : (k.whiteValue || k.goldValue) ? look::font (S (26), 500) : look::inter (S (25), true));
         g.drawFittedText (textOf (k.param), k.valueBox.toNearestInt(), juce::Justification::centred, 1, 0.6f);
     }
 }
@@ -1378,7 +1458,7 @@ void FacadeView::paintButton (juce::Graphics& g, const Button& b, bool hot)
             g.setColour (juce::Colours::white.withAlpha (0.10f));
             g.fillRoundedRectangle (b.r.reduced (S (6)), S (4));
         }
-        g.setColour (on ? col::ink : col::ink.withAlpha (0.85f));
+        g.setColour (on ? col::ink : (b.spriteOff.startsWith ("varimu") ? juce::Colour (0xffcfb27a) : col::ink.withAlpha (0.85f)));
         g.setFont (look::font (b.r.getHeight() * 0.42f, 700));
         g.drawText (b.action == 9 ? juce::String (on ? "ON" : "OFF") : b.text, b.r.translated (0, -S (1)), juce::Justification::centred);
         return;

@@ -309,11 +309,16 @@ Eff interpret (Model m, const Values& v)
             // limitation ; passe-haut du sidechain 100 Hz (1 pôle) ; entrée ±8 dB ; 20 Hz-25 kHz.
             static const float rec[] = { 200.0f, 400.0f, 600.0f, 4000.0f, 8000.0f };
             e.detector = Detector::VariMu;
-            if (limit) { e.varimuR0 = 4.0f; e.varimuK = 1.0f; e.kneeDb = 3.0f; }   // 20:1 vers 16 dB de dépassement
-            else       { e.varimuR0 = 1.5f; e.varimuK = 0.0001f; e.kneeDb = 10.0f; }
-            e.attackMs = clampf (e.attackMs, 25.0f, 70.0f);
-            e.releaseMs = snap (clampf (e.releaseMs, 200.0f, 8000.0f), rec, 5, true);
-            e.autoRelease = false;
+            // RATIO, ATTACK, RELEASE de la façade : 1,5:1, 25 ms et 200 ms par défaut (le réglage d'origine)
+            const float r0 = clampf (v[pVmRatio], 1.0f, 10.0f);
+            if (limit) { e.varimuR0 = std::max (4.0f, r0); e.varimuK = 1.0f; e.kneeDb = 3.0f; }   // 20:1 vers 16 dB de dépassement
+            else       { e.varimuR0 = r0; e.varimuK = 0.0001f; e.kneeDb = 10.0f; }
+            e.attackMs = clampf (v[pVmAttack], 5.0f, 70.0f);
+            e.releaseMs = clampf (v[pVmRelease], 50.0f, 5000.0f);
+            (void) rec;
+            e.autoRelease = v.on (pAutoRelease);                 // AUTO RELEASE de la façade
+            if (e.autoRelease) { e.releaseSlowMs = e.releaseMs * 6.0f; e.programMs = 800.0f; }
+            e.autoGain = v.on (pAutoGain);
             e.inputDb = clampf (v[pInput], -8.0f, 8.0f);
             e.outputDb = clampf (e.outputDb, -20.0f, 20.0f);
             e.thresholdDb = clampf (e.thresholdDb, -30.0f, 0.0f);
