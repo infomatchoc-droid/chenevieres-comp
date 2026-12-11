@@ -15,7 +15,7 @@ public:
     explicit FacadeView (CompProcessor&);
     ~FacadeView() override;
 
-    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG; }
+    static bool hasFacade (comp::Model m) { return m == comp::Model::FET76 || m == comp::Model::Opto2A || m == comp::Model::Opto3A || m == comp::Model::TubeOneB || m == comp::Model::BusCompG || m == comp::Model::A2500; }
 
     void setModel (comp::Model m);
     void paint (juce::Graphics&) override;
@@ -70,6 +70,7 @@ private:
     void buildOpto3A();
     void buildTubeOneB();
     void buildBusCompG();
+    void buildA2500();
     void buildStrip (float y);
     juce::Point<float> img (float x, float y) const;   // pixel de l'image d'origine -> vue
     float S (float px) const { return px * scale; }

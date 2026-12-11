@@ -203,7 +203,7 @@ Eff interpret (Model m, const Values& v)
             e.kneeDb = snap (e.kneeDb, k, 3, false);
             e.ratio = e.ratio > 20.0f ? 1000.0f : snap (e.ratio, r, 6, true);
             e.attackMs = snap (e.attackMs, a, 7, true);
-            e.releaseMs = clampf (e.releaseMs, 50.0f, 3000.0f);
+            e.releaseMs = clampf (e.releaseMs, 50.0f, 5000.0f);   // le cadran de la façade va au-delà de 3 s
             if (e.autoRelease) { e.releaseMs = 80.0f; e.releaseSlowMs = 1500.0f; }
             e.thresholdDb = clampf (e.thresholdDb, -40.0f, 0.0f);
             e.outputDb = clampf (e.outputDb, -20.0f, 20.0f);

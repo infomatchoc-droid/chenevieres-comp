@@ -201,3 +201,5 @@ bonus Chènevières (absents de l'original, désactivés par défaut).
   KNEE de la façade : pKnee × 8/6 (6 = 8 dB d'origine) ; ATTACK dès 0,3 ms.
 - Bus-Comp G : boutons à crans (ratio 2/4/10, attaque 6 crans, release 4 crans + Auto) ; touche OFF du SC FILTER (garde
   la fréquence) ; MAKE UP jusqu'à +24 dB (avant +15) ; mesures à diodes sur la façade.
+- A-2500 : logo bleu de la maquette retiré (trop proche d'une marque), médaillon de Pistache à la place ; KNEE SOFT/HARD
+  (second appui = MED) ; 3e touche de TYPE = LINK (100 % / 0 %) ; release jusqu'à 5 s (avant 3 s) ; ratio à 6 crans.

@@ -90,6 +90,7 @@ void FacadeView::rebuild()
     if (model == Model::Opto3A) buildOpto3A();
     if (model == Model::TubeOneB) buildTubeOneB();
     if (model == Model::BusCompG) buildBusCompG();
+    if (model == Model::A2500) buildA2500();
     buildStrip ((float) (tabsH + faceHeight()));
     setSize (logicalWidth, preferredHeight());
     repaint();
@@ -536,6 +537,92 @@ void FacadeView::buildBusCompG()
     vu.limText = rect (350, 498, 520, 522);
 }
 
+void FacadeView::buildA2500()
+{
+    bg = look::image ("a2500_bg.jpg");
+    scale = (float) logicalWidth / 1254.0f;
+    imgY0 = 222.0f;
+    auto rect = [&] (float x0, float y0, float x1, float y1)
+    {
+        const auto a = img (x0, y0), b = img (x1, y1);
+        return juce::Rectangle<float>::leftTopRightBottom (a.x, a.y, b.x, b.y);
+    };
+    auto add = [&] (int param, float x, float y, float capR, float a0, float sweep, std::function<float (float)> toVal, std::function<float (float)> toPos)
+    {
+        Knob k { param, img (x, y), S (capR + 16), a0, sweep, std::move (toVal), std::move (toPos), Style::FetSmall };
+        k.p0 = S (capR > 50 ? 8 : 3); k.p1 = S (capR - 3); k.pw = S (capR > 50 ? 7.5f : 5.5f);
+        knobs.push_back (std::move (k));
+        return &knobs.back();
+    };
+    auto steps = [] (std::vector<float> vals)
+    {
+        const float n = (float) (vals.size() - 1);
+        return std::pair<std::function<float (float)>, std::function<float (float)>> {
+            [vals, n] (float p) { return vals[(size_t) juce::jlimit (0, (int) n, juce::roundToInt (p * n))]; },
+            [vals, n] (float v)
+            {
+                size_t best = 0;
+                for (size_t i = 1; i < vals.size(); ++i)
+                    if (std::abs (std::log (v / vals[i])) < std::abs (std::log (v / vals[best]))) best = i;
+                return (float) best / n;
+            } };
+    };
+
+    add (pThreshold, 373.5f, 693.5f, 67.6f, 239, 242, [] (float p) { return -30.0f + 30.0f * p; }, [] (float v) { return (v + 30.0f) / 30.0f; });
+    { auto [tv, tp] = steps ({ 1.5f, 2, 3, 4, 6, 10 });                add (pRatio, 898.5f, 692.5f, 67.5f, 241, 237, tv, tp); }
+    { auto [tv, tp] = steps ({ 0.03f, 0.1f, 0.3f, 1, 3, 10, 30 });    add (pAttack, 289.0f, 923.5f, 34.0f, 245, 230, tv, tp); }
+    {
+        // RELEASE : graduations du cadran (0,1 à 12 s) ; la course s'arrête à 5 s, le maximum du réglage
+        auto [tv, tp] = tableMap ({ 100, 300, 600, 1000, 3000, 5000 }, { 246, 286, 320, 361, 401, 425.3f }, true);
+        add (pRelease, 482.0f, 926.0f, 34.0f, 246, 179.3f, tv, tp);
+    }
+    // gains d'entrée et de sortie, dans les colonnes de mesure
+    faceTrims = true;
+    for (auto [param, x, bx] : { std::tuple<int, float, float> { pTrimIn, 96.5f, 66 }, { pTrimOut, 1150.5f, 1120 } })
+    {
+        auto* pr = proc.param (param);
+        auto* k = add (param, x, 822.5f, 40, 225, 270,
+                       [pr] (float p) { return pr->convertFrom0to1 (p); }, [pr] (float v) { return pr->convertTo0to1 (v); });
+        k->p0 = S (4); k->p1 = S (34); k->pw = S (5.5f);
+        k->valueBox = rect (bx, 881, bx + 69, 915);
+    }
+    faceInMeter = rect (93, 352, 142, 752);
+    faceOutMeter = rect (1148, 352, 1197, 752);
+    for (auto [db, y] : { std::pair<float, float> { 6, 352 }, { 0, 401 }, { -6, 447 }, { -12, 492 }, { -18, 538 },
+                          { -24, 583 }, { -36, 651 }, { -48, 702 }, { -60, 752 } })
+        meterScale.push_back ({ db, img (0, y).y });
+
+    // touches : texte dessiné, images de touche éteinte / allumée
+    auto key = [&] (float x0, float y0, float x1, float y1, int param, float value, const char* text, int action, bool toggle = false)
+    {
+        Button b { rect (x0, y0, x1, y1), param, value, toggle, text };
+        b.action = action; b.spriteOff = "a2500_key_off.png"; b.spriteOn = "a2500_key_on.png";
+        buttons.push_back (b);
+    };
+    key (536, 597.5f, 589, 647.5f, -1, 1, "IN", 2);
+    key (600, 597.5f, 656, 649, -1, 0, "GR", 2);
+    key (666, 597.5f, 720, 647.5f, -1, 2, "OUT", 2);
+    key (559, 725, 621, 776, pKnee, 12, "SOFT", 10);
+    key (634, 725, 697.5f, 776, pKnee, 0, "HARD", 10);
+    key (606, 902.5f, 666, 955, pPunch, 0, "NORM", 0);
+    key (675, 902.5f, 735, 955, pPunch, 2, "MED", 0);
+    key (744, 902.5f, 804, 955, pPunch, 3, "LOUD", 0);
+    key (845, 902.5f, 901, 955, pFeedback, 0, "NEW", 0);
+    key (913, 902.5f, 973, 955, pFeedback, 1, "OLD", 0);
+    key (981, 902.5f, 1041, 955, pLink, 100, "LINK", 11);
+
+    logoBox = rect (234, 340, 330, 436);
+
+    // vu-mètre : relevé sur l'image (centre 624,4 ; 696,3)
+    vu.db = { -30, -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 };
+    vu.deg = { -32.4f, -24.4f, -15.9f, -11.2f, -6.4f, 0.2f, 4.6f, 9.4f, 14.6f, 20.5f, 26.7f, 32.8f };
+    vu.pivot = img (624.4f, 696.3f);
+    vu.r0 = S (205); vu.r1 = S (344); vu.w = S (4.0f);
+    vu.minDeg = -36; vu.maxDeg = 35; vu.degPerDbOver = 6.0f;
+    vu.clip.addRoundedRectangle (rect (398, 296, 860, 498), S (30));
+    vu.limText = rect (716, 466, 846, 490);
+}
+
 void FacadeView::addFlatKnob (int param, juce::Point<float> c, float r, const char* label)
 {
     auto* pr = proc.param (param);
@@ -702,6 +789,8 @@ bool FacadeView::lit (const Button& b) const
         case 7: return proc.value (pEmphasis) > 0.5f;
         case 8: return proc.value (pArSelect) > 0.5f;
         case 9: return proc.value (pScHpf) >= 10.0f;
+        case 10: return b.value > 6.0f ? proc.value (pKnee) >= 9.0f : proc.value (pKnee) <= 3.0f;
+        case 11: return proc.value (pLink) >= 50.0f;
         case 4:
         {
             if (proc.value (pFetAll) >= 0.5f) return true;
@@ -758,6 +847,13 @@ void FacadeView::mouseDown (const juce::MouseEvent& e)
             if (onSizeChange) onSizeChange();
             return;
         case 6: proc.vuMode = (proc.vuMode + 1) % 3; break;
+        case 10:   // KNEE : SOFT / HARD ; un second appui revient au genou moyen
+        {
+            const bool isLit = b.value > 6.0f ? proc.value (pKnee) >= 9.0f : proc.value (pKnee) <= 3.0f;
+            proc.setValue (pKnee, isLit ? 6.0f : b.value);
+            break;
+        }
+        case 11: proc.setValue (pLink, proc.value (pLink) >= 50.0f ? 0.0f : 100.0f); break;
         case 9:
             if (proc.value (pScHpf) >= 10.0f) { scLastHz = proc.value (pScHpf); proc.setValue (pScHpf, 0.0f); }
             else proc.setValue (pScHpf, scLastHz);
@@ -927,7 +1023,7 @@ void FacadeView::paintKnob (juce::Graphics& g, const Knob& k, bool hot)
     {
         g.setColour (k.amber ? juce::Colour (0xfff2a33a) : col::cream.withAlpha (0.92f));
         g.setFont (k.amber ? look::font (S (27), 600) : look::inter (S (25), true));
-        g.drawText (textOf (k.param), k.valueBox, juce::Justification::centred);
+        g.drawFittedText (textOf (k.param), k.valueBox.toNearestInt(), juce::Justification::centred, 1, 0.6f);
     }
 }
 
@@ -1192,10 +1288,8 @@ void FacadeView::paint (juce::Graphics& g)
             g.fillEllipse (box);
         }
     }
-    if (model == Model::FET76)
     {
-
-        // médaillon de Pistache
+        // médaillon de Pistache (à la place d'un réglage ou d'un logo)
         if (! logoBox.isEmpty())
         {
             const auto c = logoBox.getCentre();
